@@ -1,11 +1,11 @@
 {
   "name": "NAFEER DIGITAL | نفير الرقمي",
   "short_name": "NAFEER DIGITAL",
-  "description": "International Full-Service Digital Marketing Agency & Commercial Growth Partner",
+  "description": "Bilingual digital marketing agency based in Malaysia: websites, SEO, content and campaigns in English and Arabic.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0B132B",
-  "theme_color": "#0B132B",
+  "background_color": "#F8F5F1",
+  "theme_color": "#32131B",
   "icons": [
     {
       "src": "/assets/images/favicon-48x48.png",
@@ -32,11 +32,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
-    },
-    {
-      "src": "/assets/images/logo-icon.png",
-      "sizes": "512x512",
-      "type": "image/png"
     }
   ]
 }
