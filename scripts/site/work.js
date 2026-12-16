@@ -48,6 +48,7 @@ module.exports = [
     services: ['website-design-development', 'seo', 'content-marketing'],
     en: {
       title: 'Work-from-home internship programme page',
+      seoTitle: 'Remote internship programme page',
       category: 'Website and conversion journey',
       summary: 'A mobile-friendly programme page for Malaysia-based university students, explaining a three-month remote internship in SEO and digital marketing.',
       goal: 'Help students quickly understand the programme, check whether they qualify and apply without friction, mostly from their phones.',
@@ -83,6 +84,7 @@ module.exports = [
     services: ['b2b-lead-generation', 'content-marketing', 'digital-marketing-strategy'],
     en: {
       title: 'Export lead generation guide for manufacturers',
+      seoTitle: 'Export lead guide',
       category: 'Content and B2B lead generation',
       summary: 'A guide for Malaysian factories on finding overseas buyers online, with a six-step plan, a 90-day plan and clear enquiry routes.',
       goal: 'Reach factory owners and export managers who rely on trade shows, explain an online alternative in practical steps and invite a qualified enquiry.',

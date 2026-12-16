@@ -1,157 +1,89 @@
-# NAFEER DIGITAL | نفير الرقمي — Official Website
+# NAFEER DIGITAL | نفير الرقمي
 
-The official, international, premium digital marketing agency website of **NAFEER DIGITAL (نفير الرقمي)**.
+Bilingual (English and Arabic) website for NAFEER DIGITAL, a digital marketing agency based in Malaysia.
 
-🌐 **Production Site:** [https://nafeer-sigma.vercel.app](https://nafeer-sigma.vercel.app) · 📦 **Repository:** [github.com/nafeer-026/nafeer](https://github.com/nafeer-026/nafeer)
+- Live site: https://nafeerdigital.com
+- Hosting: Vercel (static files, no framework, no build step on Vercel)
+- Languages: English at `/` and `/en/...`, Arabic (RTL) at `/ar/...`
 
----
+The HTML in this repository is **generated**. Edit the sources in `scripts/`, run the build, and commit both the sources and the generated pages.
 
-## 🚀 Overview of Redesign & Architecture
+## Quick start
 
-This repository contains the completely redesigned, fully responsive, bilingual (English & Arabic) multi-page web platform for **NAFEER DIGITAL**, engineered according to international agency standards, modern UI/UX design, and technical SEO best practices.
-
-### Key Pillars & Accomplishments
-
-1. **Brand Identity & Aesthetics:**
-   - A restrained palette of deep burgundy (`#32131B`), brass gold (`#C69A35`), olive, violet, and soft ivory surfaces (`#F8F5F1`), drawn from the supplied logo.
-   - The on-page brand mark is recreated with HTML and CSS, including the N, circular arcs, and rising arrow; the logo image is not used in page headers or footers.
-   - The homepage pairs an original growth illustration with a market-connection image, a bilingual service ribbon, and a text-only project list. Project screenshots appear only on dedicated work pages.
-   - The bilingual story section explains the agency’s purpose and client commitments without inventing founding dates, customer quotes, or satisfaction statistics.
-   - Professional typography: `Plus Jakarta Sans` for English and `Cairo` / `Tajawal` for Arabic.
-
-2. **Mobile-First Responsive Layout:**
-   - Resolved narrow mobile containers: full mobile viewport utilization (`100%` width with fluid gutters).
-   - Fluid typography using CSS `clamp()`.
-   - Adaptive grids for smartphones (<640px), tablets (641px - 1024px), laptops (1025px - 1440px), and large displays (>1440px).
-   - Zero horizontal overflow, touch-friendly navigation drawer, and floating action triggers.
-
-3. **Complete Bilingual Implementation (English & Arabic):**
-   - **Strict Single-Language Display:** Only one language is active at a time.
-   - **English (Default):** LTR layout, English typography, English navigation, and English CTAs.
-   - **Arabic (RTL):** Full right-to-left alignment, Arabic typography, Arabic brand name **(نفير الرقمي)**, and Arabic CTAs.
-   - Dedicated SEO URLs:
-     - Root `/` and `/en/` for English
-     - `/ar/` for Arabic
-     - `/en/services/` and `/ar/services/`
-     - `/en/blog/` and `/ar/blog/`
-     - `/en/work/` and `/ar/work/`, with bilingual project snapshots
-     - `/en/services/email-marketing.html` and `/ar/services/email-marketing.html`
-   - Instant language switching with `localStorage` memory and automated URL synchronization.
-   - Bidirectional `hreflang` tags on all 55 indexed pages.
-
-4. **Interactive Theme & Mood Customizer:**
-   - Floating customization trigger button and header trigger.
-   - **6 Ready-Made Themes:** NAFEER Signature, Midnight Professional, Royal Luxury, Ocean Blue, Modern Minimal, Emerald Premium.
-   - **5 Visual Moods:** Professional, Luxury, Modern, Minimal, Dark.
-   - **Light / Dark Mode Toggle.**
-   - **Live Custom Color Pickers:** Primary, Secondary, Accent, Background.
-   - `localStorage` persistence and "Reset to Official Default" functionality.
-
-5. **Founder Credentials & Credibility (Section 8):**
-   - Highlighting founder **Mohamed Alhadi (Mohamed Alhadi Alneel)**.
-   - Verified credentials: **Illinois Institute of Technology (IIT)** Digital Marketing Course completed with a **97.5% grade**.
-   - Verified experience in technical SEO, market research, content strategy, team operations, and voluntary community empowerment.
-   - Ethical, transparent separation between individual qualifications and corporate milestones.
-
-6. **Current Service Pages (EN & AR):**
-   - Search Engine Optimization (SEO)
-   - Technical SEO
-   - Local SEO
-   - Content Marketing
-   - Social Media Marketing
-   - Email Marketing
-   - B2B Lead Generation
-   - Digital Marketing Strategy
-   - Website Design and Development
-   - Marketing Analytics and Reporting
-   - Branding and Brand Strategy
-   - PPC and Google Ads URLs are retained as noindex availability notices; paid campaign management is not currently offered.
-   - Each with problems solved, 4-step methodology, commercial benefits, FAQs, schema, and internal linking.
-
-7. **13 In-Depth Blog Articles (EN & AR):**
-   - 10 newly authored strategic guides + 3 original preserved topics fully developed into comprehensive 1,000+ word guides.
-   - JSON-LD `BlogPosting` schema, reading times, category tags, author boxes, and conversion CTAs.
-
-8. **Lead Generation & Contact Integrations:**
-   - Bilingual multi-field enquiry form with client-side validation and explicit error/success feedback.
-   - Integrated with FormSubmit endpoint (`nafeerdigital@gmail.com`); submissions are only reported as successful after a confirmed response.
-   - Pre-filled **WhatsApp integrations** with language-tailored messages:
-     - **EN:** `"Hello NAFEER DIGITAL, I'm interested in your digital marketing services. I'd like to discuss my business requirements."`
-     - **AR:** `"مرحباً نفير الرقمي، أنا مهتم بخدمات التسويق الرقمي لديكم وأرغب في مناقشة احتياجات عملي."`
-   - Direct contacts: Phone `+60 11 7006 6150`, `nafeerdigital@gmail.com`, manager `m.alhadi.alneel@gmail.com`.
-
-9. **Technical SEO & Core Web Vitals:**
-   - `sitemap.xml` includes the bilingual home, services, blog, email-marketing, work, and project routes; unavailable paid-ad pages are excluded.
-   - Optimized `robots.txt`.
-   - `vercel.json` with security headers (`X-Frame-Options`, `X-Content-Type-Options`) and immutable static caching.
-
----
-
-## 📁 Repository Structure
-
-```
-nafeer/
-├── index.html                   # Root English Homepage (with language router)
-├── nafeer.html                  # Original raw export (preserved reference)
-├── robots.txt                   # Search crawler directives
-├── sitemap.xml                  # XML Sitemap (55 URLs with hreflang alternates)
-├── vercel.json                  # Vercel deployment & routing config
-├── assets/
-│   ├── css/
-│   │   └── main.css             # Unified mobile-first design system & theme variables
-│   ├── js/
-│   │   ├── main.js              # Nav drawer, form validation, WhatsApp integration, routing
-│   │   └── theme-customizer.js  # Interactive 6-theme, 5-mood, dark/light customization engine
-│   ├── images/
-│   │   ├── logo.jpg             # Legacy logo asset; not used in page chrome
-│   │   ├── hero-map.jpg         # Hero visual map composition
-│   │   ├── case-study-tako-healthcare.jpg
-│   │   ├── case-study-tako-internship.jpg
-│   │   └── case-study-tako-digital-marketing.jpg
-│   └── svgs/                    # Preserved original SVG illustrations & badges
-├── en/
-│   ├── index.html               # Dedicated English Homepage
-│   ├── services/                # 11 Dedicated English Service Pages + Services Hub
-│   └── blog/                    # 13 Dedicated English Blog Post Pages + Blog Hub
-├── ar/
-│   ├── index.html               # Dedicated Arabic RTL Homepage (نفير الرقمي)
-│   ├── services/                # 11 Dedicated Arabic Service Pages + Services Hub
-│   └── blog/                    # 13 Dedicated Arabic Blog Post Pages + Blog Hub
-└── scripts/
-    ├── data_services.js         # Service catalog data (bilingual)
-    ├── data_blog.js             # Article catalog data (bilingual)
-    ├── build_template.js        # HTML document shell generator & components
-    ├── build_all.js             # Master static site generator
-    └── test_server.js           # Automated local test harness
-```
-
----
-
-## 🛠️ Local Development & Testing
-
-No external frameworks or build dependencies required. Powered by Node.js built-ins.
+Requirements: Node.js 18 or newer. No npm packages are needed.
 
 ```bash
-# Generate the English and Arabic homepages:
-node scripts/build_homepages.js
-
-# Generate bilingual work and project pages:
-node scripts/build_work_pages.js
-
-# Generate email marketing pages and update service availability routes:
-node scripts/build_service_pages.js
-
-# Generate the bilingual editorial pages for all 13 blog topics:
-node scripts/build_blog_editorial.js
-
-# Run the automated endpoint test harness:
-node scripts/test_server.js
+node scripts/build_site.js && node scripts/qa.js   # build every page, then check it
+node scripts/serve.js 4173                          # preview at http://localhost:4173
 ```
 
----
+`serve.js` mimics the Vercel config in `vercel.json` (clean URLs, trailing slashes, redirects and the custom 404), so links behave locally the way they do in production.
 
-## 🚀 Deployment (Vercel)
+## Project layout
 
-The project is connected to Vercel via GitHub auto-deployment:
-1. Every commit pushed to branch `main` automatically triggers an instant production build on Vercel.
-2. Production URL: [https://nafeer-sigma.vercel.app](https://nafeer-sigma.vercel.app)
+```
+scripts/
+  build_site.js        Static site generator: layout, head/SEO tags, JSON-LD, every page template,
+                       sitemap.xml and robots.txt. Also holds the page copy for the home, hub,
+                       contact and 404 pages (C.en / C.ar).
+  qa.js                Static checks on the built output (see "Quality checks").
+  serve.js             Local preview server that follows vercel.json.
+  make_og.py           Regenerates the social share images (Pillow + libraqm, fontTools, brotli).
+  site/
+    i18n.js            Shared interface strings for EN and AR: nav, footer, buttons, form text.
+    services.js        The 13 service pages (EN + AR copy, deliverables, FAQs, related services).
+    articles_meta.js   Article list: slug, dates, category, reading time, related services.
+    articles_en.js     Article bodies in English.
+    articles_ar.js     Article bodies in Arabic (written for Arabic readers, not machine translated).
+    work.js            The published TAKO projects: only observable facts, no invented metrics.
+    icons.js           Inline SVG icons.
+assets/
+  css/site.css         The design system (tokens, components, LTR/RTL layout).
+  js/site.js           Navigation, language switch, contact form (WhatsApp / email hand-off), reveals.
+  fonts/               Self-hosted Plus Jakarta Sans (Latin) and Cairo (Arabic) woff2 subsets.
+  images/              Brand, blog, work and illustration assets. Share images: images/brand/og-en.jpg, og-ar.jpg.
+index.html, en/, ar/, 404.html, sitemap.xml, robots.txt   Generated output (do not edit by hand).
+vercel.json            Clean URLs, redirects from the old site, security headers, cache rules.
+```
+
+## Pages
+
+| Section  | English                      | Arabic                       |
+|----------|------------------------------|------------------------------|
+| Home     | `/`                          | `/ar/`                       |
+| Services | `/en/services/` + 13 pages   | `/ar/services/` + 13 pages   |
+| Insights | `/en/blog/` + 13 articles    | `/ar/blog/` + 13 articles    |
+| Work     | `/en/work/` + 3 projects     | `/ar/work/` + 3 projects     |
+| Contact  | `/en/contact/`               | `/ar/contact/`               |
+
+Every page has an equivalent in the other language, linked with `hreflang` (`en`, `ar`, `x-default`) and the language switch.
+
+## Common edits
+
+- **Change copy on a service, article or project:** edit the matching file in `scripts/site/`, then rebuild.
+- **Add an article:** add an entry to `articles_meta.js`, its body to `articles_en.js` and `articles_ar.js`, and a cover image at `assets/images/blog/<slug>.webp` (1200×670) plus `<slug>-640.webp`. Rebuild; the blog hubs, related links and sitemap update automatically.
+- **Add a service:** add an entry to `services.js` with both languages, then rebuild.
+- **Change the share images:** edit `scripts/make_og.py` and run `python3 scripts/make_og.py`.
+- **Bump the build date or version** (`BUILD_DATE` is the default sitemap `lastmod`; `VERSION` cache-busts the CSS and JS): `BUILD_DATE` and `VERSION` at the top of `build_site.js`.
+
+## SEO
+
+- Canonical domain `https://nafeerdigital.com`, clean trailing-slash URLs, one `<h1>` per page.
+- Unique titles and meta descriptions in both languages, Open Graph and Twitter cards with language-specific share images.
+- JSON-LD: `Organization`/`ProfessionalService`, `WebSite`, `WebPage`/`CollectionPage`, `BreadcrumbList`, `Service`, `FAQPage`, `Article`.
+- `sitemap.xml` lists every indexable page with its `hreflang` alternates; the 404 page is `noindex`.
+- Old URLs from the previous site redirect permanently through `vercel.json`.
+
+## Quality checks
+
+`node scripts/qa.js` fails the run on errors and prints warnings. It checks that internal links and assets resolve (following `vercel.json` redirects), each page has exactly one H1, titles and descriptions are present and unique, images have `alt`, `width` and `height`, JSON-LD parses, canonical and `hreflang` are consistent, ids are unique, sitemap URLs resolve, and Arabic pages contain no stray Latin words beyond an allow-list of brand and product names. It warns on descriptions outside 70–175 characters and titles over 75.
+
+## Deploying
+
+Vercel serves the repository root as static files. Open a pull request: Vercel builds a preview for the branch. Merging to `main` deploys production. Always run the build and QA before committing so the generated HTML matches the sources.
+
+## Owner input still needed
+
+- Client testimonials and documented results (none are shown until real ones are supplied).
+- Social profile links, Google Analytics 4 measurement ID, and the author name shown on articles.
+- Confirmation of the PPC / Google Ads offering, and whether the logo colours should be aligned with the site palette.

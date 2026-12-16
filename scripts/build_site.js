@@ -868,7 +868,7 @@ function buildProject(w, i, l) {
   const pageUrl = abs(url.project(l, w.slug));
   const cw = { '@type': 'CreativeWork', '@id': `${pageUrl}#work`, name: `${w.client}: ${d.title}`, description: d.summary, url: w.liveUrl, inLanguage: 'en', creator: { '@id': `${BASE}/#organization` }, about: d.category,
     image: `${BASE}/assets/images/work/${w.slug}-desktop.webp` };
-  const p = { l, path: url.project(l, w.slug), altPath: url.project(other(l), w.slug), title: `${w.client}: ${d.title} | ${l === 'ar' ? 'نفير الرقمي' : 'NAFEER'}`, description: d.summary, crumbs, section: 'work', bodyClass: 'project', wa,
+  const p = { l, path: url.project(l, w.slug), altPath: url.project(other(l), w.slug), title: `${w.client}: ${d.seoTitle || d.title} | ${l === 'ar' ? 'نفير الرقمي' : 'NAFEER'}`, description: d.summary, crumbs, section: 'work', bodyClass: 'project', wa,
     schema: [cw], preloadImage: { src: `/assets/images/work/${w.slug}-desktop.webp` } };
   const main = `
 <section class="page-hero project-hero">
@@ -940,7 +940,7 @@ function buildContact(l) {
 
 /* ---------------- 404 ---------------- */
 function build404() {
-  const p = { l: 'en', path: '/404.html', title: C.en.notFoundTitle, description: C.en.notFoundText, noindex: true, bodyClass: 'notfound', noBand: true };
+  const p = { l: 'en', path: '/404.html', title: C.en.notFoundTitle, description: 'This page could not be found. Explore NAFEER DIGITAL services, marketing insights and contact options in English or Arabic.', noindex: true, bodyClass: 'notfound', noBand: true };
   const main = `
 <section class="page-hero notfound-hero">
   <div class="container narrow">
