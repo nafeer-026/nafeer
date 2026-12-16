@@ -1,5 +1,6 @@
-# NAFEER DIGITAL | نفير الرقمي
+# NAFEER DIGITAL
 User-agent: *
 Allow: /
+Disallow: /scripts/
 
 Sitemap: https://nafeerdigital.com/sitemap.xml
