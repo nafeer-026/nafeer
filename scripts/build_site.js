@@ -18,7 +18,7 @@ const CAREERS = require('./site/careers');
 const ROOT = path.resolve(__dirname, '..');
 const BASE = 'https://nafeerdigital.com';
 const WA = '601170066150';
-const VERSION = '5.5.0';
+const VERSION = '5.7.0';
 const BUILD_DATE = '2026-12-15';
 const GSC = 'pHGw0vupvAE1qp4qhLAsADMRdPb1nyMQPj-5F0iyhZA';
 const LANGS = ['en', 'ar'];
@@ -375,6 +375,11 @@ const C = {
   en: {
     homeTitle: 'NAFEER DIGITAL | Bilingual Digital Marketing Agency, Malaysia',
     homeDesc: 'Malaysia-based digital marketing agency serving businesses worldwide in English and Arabic: websites, SEO, content, social media, paid campaigns and B2B leads.',
+    v5Label: 'NAFEER DIGITAL · Digital agency', v5Where: 'Malaysia · Working worldwide',
+    v5Title: ['Grow your business online,', 'in Arabic and English.'],
+    v5Lead: 'We help growing businesses win more customers with digital marketing, automation and fast websites.',
+    v5Cta: 'Free consultation on WhatsApp', v5Link: 'See our services', v5Note: 'Free, with no commitment.',
+    v5Band: [['Digital Marketing', 'Social media, ads and content'], ['SEO', 'Be found on Google'], ['Automation', 'Workflows that save time'], ['Web Development', 'Fast, modern websites']],
     heroEyebrow: 'Digital marketing agency · Malaysia · Worldwide',
     heroTitle: ['Websites, search and campaigns that turn ', 'attention into enquiries', '.'],
     heroLead: 'NAFEER DIGITAL is a bilingual digital marketing agency based in Malaysia. We design websites, improve search visibility and run focused campaigns for businesses worldwide, in English and Arabic, so the right customers can find you, trust you and start a conversation.',
@@ -434,6 +439,11 @@ const C = {
   ar: {
     homeTitle: 'نفير الرقمي | وكالة تسويق رقمي ثنائية اللغة في ماليزيا',
     homeDesc: 'وكالة تسويق رقمي مقرها ماليزيا تخدم الأنشطة حول العالم بالعربية والإنجليزية: تصميم المواقع، وتحسين البحث، والمحتوى، والحملات المدفوعة، وتوليد العملاء.',
+    v5Label: 'نفير الرقمي · وكالة رقمية', v5Where: 'ماليزيا · نعمل حول العالم',
+    v5Title: ['نُنمّي عملك رقمياً،', 'بالعربية والإنجليزية.'],
+    v5Lead: 'نساعد الأعمال الطموحة على كسب عملاء أكثر عبر التسويق الرقمي والأتمتة والمواقع السريعة.',
+    v5Cta: 'استشارة مجانية عبر واتساب', v5Link: 'تعرّف على خدماتنا', v5Note: 'مجانية وبدون أي التزام.',
+    v5Band: [['التسويق الرقمي', 'تواصل اجتماعي وإعلانات ومحتوى'], ['تحسين محركات البحث', 'الظهور في نتائج Google'], ['الأتمتة', 'أنظمة توفّر وقتك'], ['تطوير المواقع', 'مواقع سريعة وعصرية']],
     heroEyebrow: 'وكالة تسويق رقمي · ماليزيا · حول العالم',
     heroTitle: ['مواقع وبحث وحملات تحوّل ', 'الاهتمام إلى استفسارات', '.'],
     heroLead: 'نفير الرقمي وكالة تسويق رقمي ثنائية اللغة مقرها ماليزيا. نصمم المواقع، ونحسّن الظهور في محركات البحث، وننفذ حملات مركّزة للأنشطة التجارية حول العالم، بالعربية والإنجليزية، ليجدك العملاء المناسبون ويثقوا بك ويبدأوا الحديث معك.',
@@ -496,32 +506,24 @@ const C = {
 function buildHome(l) {
   const t = T[l]; const c = C[l];
   const p = { l, path: url.home(l), altPath: url.home(other(l)), title: c.homeTitle, description: c.homeDesc, bodyClass: 'home', gsc: l === 'en',
-    preloadImage: { src: '/assets/images/work/tako-healthcare-hero.webp' },
     schema: [faqSchema(c.faqs, abs(url.home(l)))] };
   const featured = ['website-design-development', 'seo', 'content-marketing', 'social-media-marketing', 'google-ads', 'b2b-lead-generation'].map(svc);
   const latest = articlesMeta.slice(0, 3);
   const main = `
-<section class="hero" aria-labelledby="hero-title">
-  <div class="hero-bg" aria-hidden="true"><span class="ring ring-1"></span><span class="ring ring-2"></span><span class="grid-lines"></span></div>
-  <div class="container hero-grid">
-    <div class="hero-copy">
-      <p class="eyebrow eyebrow-light">${c.heroEyebrow}</p>
-      <h1 id="hero-title">${esc(c.heroTitle[0])}<em>${esc(c.heroTitle[1])}</em>${esc(c.heroTitle[2])}</h1>
-      <p class="hero-lead">${esc(c.heroLead)}</p>
-      <div class="hero-actions">
-        <a class="btn btn-primary btn-lg" href="${waLink(t.waDefault)}" target="_blank" rel="noopener" data-wa>${whatsapp()}<span>${t.waLong}</span></a>
-        <a class="btn btn-ghost-light btn-lg" href="${url.services(l)}">${t.explore}${arrow()}</a>
+<section class="hero hero-ed" aria-labelledby="hero-title">
+  <div class="container">
+    <div class="he-meta"><span>${esc(c.v5Label)}</span><span>${esc(c.v5Where)}</span></div>
+    <h1 id="hero-title"><span class="he-line"><span>${esc(c.v5Title[0])}</span></span><span class="he-line he-accent"><span>${esc(c.v5Title[1])}</span></span></h1>
+    <div class="he-grid">
+      <div class="he-copy">
+        <p class="he-lead">${esc(c.v5Lead)}</p>
+        <div class="he-actions">
+          <a class="he-btn" href="${waLink(t.waDefault)}" target="_blank" rel="noopener" data-wa>${esc(c.v5Cta)}</a>
+          <a class="he-link" href="${url.services(l)}">${esc(c.v5Link)}</a>
+        </div>
+        <p class="he-note">${esc(c.v5Note)}</p>
       </div>
-      <ul class="hero-trust">${c.heroTrust.map(x => `<li>${icon('check', 'icon icon-sm')}<span>${esc(x)}</span></li>`).join('')}</ul>
-    </div>
-    <div class="hero-visual" aria-hidden="true">
-      <div class="device device-browser">
-        <div class="browser-bar"><span></span><span></span><span></span><em dir="ltr">takoflexibles.com</em></div>
-        <img src="/assets/images/work/tako-healthcare-hero.webp" alt="" width="900" height="400" fetchpriority="high" decoding="async">
-      </div>
-      <div class="device device-phone"><img src="/assets/images/work/tako-internship-mobile.webp" alt="" width="390" height="780" decoding="async"></div>
-      <div class="hero-emblem"><img src="/assets/images/brand/nafeer-emblem.webp" alt="" width="120" height="120" decoding="async"></div>
-      <ul class="hero-tags">${c.heroTags.map((x, i) => `<li class="tag-${i + 1}">${icon(['search', 'chat', 'layout'][i], 'icon icon-sm')}${esc(x)}</li>`).join('')}</ul>
+      <ol class="he-index">${c.v5Band.map((x, i) => `<li><small>0${i + 1}</small><strong>${esc(x[0])}</strong><span>${esc(x[1])}</span></li>`).join('')}</ol>
     </div>
   </div>
 </section>
