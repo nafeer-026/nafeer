@@ -18,7 +18,7 @@ const CAREERS = require('./site/careers');
 const ROOT = path.resolve(__dirname, '..');
 const BASE = 'https://nafeerdigital.com';
 const WA = '601170066150';
-const VERSION = '5.1.0';
+const VERSION = '5.2.0';
 const BUILD_DATE = '2026-12-15';
 const GSC = 'pHGw0vupvAE1qp4qhLAsADMRdPb1nyMQPj-5F0iyhZA';
 const LANGS = ['en', 'ar'];
@@ -1000,7 +1000,7 @@ function buildCareers(l) {
     <div class="section-head reveal"><h2 id="samples-title">${esc(c.samplesTitle)}</h2><p>${esc(c.samplesLead)}</p></div>
     <div class="samples-grid">
       <figure class="sample sample-wide reveal"><a href="/assets/images/careers/sample-certificate.webp" target="_blank" rel="noopener"><img src="/assets/images/careers/sample-certificate.webp" alt="${esc(c.sampleCertAlt)}" width="1400" height="991" loading="lazy" decoding="async"></a><figcaption>${esc(c.sampleCert)}</figcaption></figure>
-      <figure class="sample sample-tall reveal"><a href="/assets/images/careers/sample-recommendation-letter.webp" target="_blank" rel="noopener"><img src="/assets/images/careers/sample-recommendation-letter.webp" alt="${esc(c.sampleLetterAlt)}" width="991" height="1400" loading="lazy" decoding="async"></a><figcaption>${esc(c.sampleLetter)}</figcaption></figure>
+      <figure class="sample sample-tall reveal"><a href="/assets/images/careers/sample-recommendation-letter-v2.webp" target="_blank" rel="noopener"><img src="/assets/images/careers/sample-recommendation-letter-v2.webp" alt="${esc(c.sampleLetterAlt)}" width="991" height="1400" loading="lazy" decoding="async"></a><figcaption>${esc(c.sampleLetter)}</figcaption></figure>
     </div>
     <div class="note-card reveal">${icon('shield')}<div><h2>${esc(c.noteTitle)}</h2><p>${esc(c.note)}</p></div></div>
   </div>
