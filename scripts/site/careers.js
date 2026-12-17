@@ -45,7 +45,7 @@ module.exports = {
       { t: 'Real portfolio', d: 'Real posts, emails and results to show future employers.' },
       { t: 'Mentorship', d: 'Regular feedback and guidance from our team.' }
     ],
-    samplesTitle: 'What you will receive',
+    samplesTitle: 'Sample documents',
     samplesLead: 'Samples of the documents we issue. Each one is personalised with your name, role and dates.',
     sampleCert: 'Sample certificate of completion', sampleLetter: 'Sample letter of recommendation',
     sampleCertAlt: 'Sample NAFEER DIGITAL internship certificate of completion, marked SAMPLE',
@@ -111,8 +111,8 @@ module.exports = {
       { t: 'ملف أعمال حقيقي', d: 'منشورات ورسائل ونتائج حقيقية تعرضها على أصحاب العمل.' },
       { t: 'إرشاد', d: 'ملاحظات وتوجيه منتظم من فريقنا.' }
     ],
-    samplesTitle: 'ما ستحصل عليه',
-    samplesLead: 'نماذج من الوثائق التي نصدرها. تُكتب كل وثيقة باسمك ووظيفتك وتواريخ تدريبك.',
+    samplesTitle: 'نماذج الوثائق',
+    samplesLead: 'نماذج من الوثائق التي نصدرها باللغة الإنجليزية. تُكتب كل وثيقة باسمك ووظيفتك وتواريخ تدريبك.',
     sampleCert: 'نموذج شهادة الإتمام', sampleLetter: 'نموذج خطاب التوصية',
     sampleCertAlt: 'نموذج شهادة إتمام التدريب من نفير الرقمي، عليه علامة «نموذج»',
     sampleLetterAlt: 'نموذج خطاب توصية من نفير الرقمي، عليه علامة «نموذج»',
