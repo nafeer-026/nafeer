@@ -18,7 +18,7 @@ const CAREERS = require('./site/careers');
 const ROOT = path.resolve(__dirname, '..');
 const BASE = 'https://nafeerdigital.com';
 const WA = '601170066150';
-const VERSION = '5.4.0';
+const VERSION = '5.5.0';
 const BUILD_DATE = '2026-12-15';
 const GSC = 'pHGw0vupvAE1qp4qhLAsADMRdPb1nyMQPj-5F0iyhZA';
 const LANGS = ['en', 'ar'];
@@ -924,7 +924,7 @@ function applyForm(l) {
   <h2 class="form-title">${esc(c.formTitle)}</h2>
   <p class="form-intro">${esc(c.formIntro)}</p>
   <noscript><p class="form-status is-error">${esc(f.noscript)}</p></noscript>
-  <form class="enquiry-form apply-form" novalidate data-apply data-wa-number="${WA}" data-email="nafeerdigital@gmail.com" data-msgs="${esc(JSON.stringify(msgs))}">
+  <form class="enquiry-form apply-form" novalidate data-apply data-w3f="d1d05111-12a8-491e-95d1-6ddb8a54a7dd" data-wa-number="${WA}" data-email="nafeerdigital@gmail.com" data-msgs="${esc(JSON.stringify(msgs))}">
     <div class="field-row">
       <div class="field"><label for="${id}-name">${f.name}${req}</label><input id="${id}-name" name="name" type="text" autocomplete="name" required><p class="field-error" data-error-for="name"></p></div>
       <div class="field"><label for="${id}-email">${f.email}${req}</label><input id="${id}-email" name="email" type="email" autocomplete="email" inputmode="email" dir="ltr" required><p class="field-error" data-error-for="email"></p></div>

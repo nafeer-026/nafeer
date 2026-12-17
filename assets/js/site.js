@@ -217,15 +217,34 @@
       if (method === 'email') {
         var subj = msgs.subject + ' — ' + val('name');
         var gm = 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(email) + '&su=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(text);
-        var gw = window.open(gm, '_blank');
-        if (gw) { try { gw.opener = null; } catch (err) { /* ignore */ } }
-        showStatus('success', msgs.okEmail);
-        var p = document.createElement('p');
-        if (!gw) { var a1 = document.createElement('a'); a1.href = gm; a1.target = '_blank'; a1.rel = 'noopener'; a1.textContent = msgs.gmail; p.appendChild(a1); p.appendChild(document.createTextNode(' · ')); }
-        p.appendChild(document.createTextNode((msgs.gmailTo || '') + ' '));
-        var m = document.createElement('a'); m.href = 'mailto:' + email + '?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(text); m.textContent = email; m.dir = 'ltr';
-        p.appendChild(m);
-        statusEl.appendChild(p);
+        var btn = form.querySelector('button[type="submit"]');
+        var fallback = function () {
+          if (btn) btn.disabled = false;
+          showStatus('error', msgs.errSend || '');
+          var p = document.createElement('p');
+          var a1 = document.createElement('a'); a1.href = gm; a1.target = '_blank'; a1.rel = 'noopener'; a1.textContent = msgs.gmail; p.appendChild(a1);
+          p.appendChild(document.createTextNode(' · ' + (msgs.gmailTo || '') + ' '));
+          var m = document.createElement('a'); m.href = 'mailto:' + email + '?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(text); m.textContent = email; m.dir = 'ltr';
+          p.appendChild(m);
+          statusEl.appendChild(p);
+        };
+        if (btn) btn.disabled = true;
+        showStatus('success', msgs.sending || '');
+        var done = false;
+        var timer = setTimeout(function () { if (!done) { done = true; fallback(); } }, 20000);
+        fetch('https://api.web3forms.com/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({
+            access_key: form.getAttribute('data-w3f'), subject: subj, from_name: 'NAFEER DIGITAL Careers', replyto: val('email'), botcheck: '',
+            name: val('name'), email: val('email'), whatsapp: val('phone'), country: val('country'),
+            languages: langs.join(', '), positions: pos.join(', '), link: val('link'), message: val('why')
+          })
+        }).then(function (r) { return r.json(); }).then(function (j) {
+          if (done) return; done = true; clearTimeout(timer);
+          if (j && j.success) { if (btn) btn.disabled = false; showStatus('success', msgs.okSent); form.reset(); }
+          else fallback();
+        }).catch(function () { if (done) return; done = true; clearTimeout(timer); fallback(); });
       } else {
         var href = 'https://wa.me/' + waNumber + '?text=' + encodeURIComponent(text);
         var win = window.open(href, '_blank');
