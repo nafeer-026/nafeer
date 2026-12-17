@@ -614,3 +614,19 @@ body.nav-open .wa-float { opacity: 0; pointer-events: none; }
   .page-hero, .article-hero, .hero { background: none !important; color: #000 !important; }
   .page-hero h1, .article-hero h1 { color: #000 !important; }
 }
+
+/* ---------- Careers ---------- */
+.positions-grid .card { display: flex; flex-direction: column; }
+.positions-grid .card p { flex: 1; }
+.positions-grid .tag { margin: .4rem 0 0; }
+.samples-grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: clamp(1.2rem, 3vw, 2rem); align-items: start; }
+.sample { margin: 0; }
+.sample a { display: block; overflow: hidden; border-radius: var(--radius); border: 1px solid var(--line); background: var(--paper); box-shadow: var(--shadow); transition: transform .2s; }
+.sample a:hover { transform: translateY(-3px); }
+.sample img { display: block; width: 100%; height: auto; }
+.sample figcaption { margin-top: .7rem; font-weight: 700; font-size: .93rem; color: var(--ink-2); text-align: center; }
+.sample-tall { max-width: 420px; justify-self: center; width: 100%; }
+.pos-grid { display: flex; flex-wrap: wrap; gap: .55rem; }
+.positions-field .field-hint { width: 100%; margin: 0 0 .3rem; }
+.radio input[type="checkbox"]:checked + span::before { content: '✓'; font-weight: 800; }
+@media (max-width: 860px) { .samples-grid { grid-template-columns: 1fr; } }

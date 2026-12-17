@@ -180,4 +180,48 @@
       }
     });
   });
+
+  /* ---------- Internship application (WhatsApp / email, no backend) ---------- */
+  document.querySelectorAll('[data-apply]').forEach(function (form) {
+    var msgs = {};
+    try { msgs = JSON.parse(form.getAttribute('data-msgs') || '{}'); } catch (err) { msgs = {}; }
+    var statusEl = form.querySelector('[data-form-status]');
+    var waNumber = form.getAttribute('data-wa-number');
+    var email = form.getAttribute('data-email');
+    var RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    function val(n) { var el = form.elements[n]; return el && el.value ? String(el.value).trim() : ''; }
+    function picked(n) { return Array.prototype.slice.call(form.querySelectorAll('input[name="' + n + '"]:checked')).map(function (x) { return x.value; }); }
+    function setError(n, m) { var out = form.querySelector('[data-error-for="' + n + '"]'); var el = form.elements[n]; if (el && el.setAttribute) el.setAttribute('aria-invalid', m ? 'true' : 'false'); if (out) out.textContent = m || ''; }
+    function showStatus(kind, text) { if (!statusEl) return; statusEl.hidden = false; statusEl.className = 'form-status ' + (kind === 'error' ? 'is-error' : 'is-success'); statusEl.textContent = text; }
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var ok = true, first = null;
+      if (!val('name')) { setError('name', msgs.errName); ok = false; first = first || form.elements.name; } else setError('name', '');
+      if (!RE.test(val('email'))) { setError('email', msgs.errEmail); ok = false; first = first || form.elements.email; } else setError('email', '');
+      var pos = picked('positions');
+      if (!pos.length) { setError('positions', msgs.errPos); ok = false; first = first || form.querySelector('input[name="positions"]'); } else setError('positions', '');
+      if (val('why').length < 20) { setError('why', msgs.errWhy); ok = false; first = first || form.elements.why; } else setError('why', '');
+      if (!ok) { showStatus('error', msgs.errSummary); if (first) first.focus(); return; }
+      var lines = [msgs.hello, ''];
+      lines.push(msgs.lName + ': ' + val('name'));
+      lines.push(msgs.lEmail + ': ' + val('email'));
+      if (val('phone')) lines.push(msgs.lPhone + ': ' + val('phone'));
+      if (val('country')) lines.push(msgs.lCountry + ': ' + val('country'));
+      var langs = picked('langs'); if (langs.length) lines.push(msgs.lLangs + ': ' + langs.join(', '));
+      lines.push(msgs.lPos + ': ' + pos.join(', '));
+      if (val('link')) lines.push(msgs.lLink + ': ' + val('link'));
+      lines.push('', msgs.lWhy, val('why'));
+      var text = lines.join('\n');
+      var method = (form.querySelector('input[name="method"]:checked') || {}).value || 'whatsapp';
+      if (method === 'email') {
+        window.location.href = 'mailto:' + email + '?subject=' + encodeURIComponent(msgs.subject + ' — ' + val('name')) + '&body=' + encodeURIComponent(text);
+        showStatus('success', msgs.okEmail);
+      } else {
+        var href = 'https://wa.me/' + waNumber + '?text=' + encodeURIComponent(text);
+        var win = window.open(href, '_blank');
+        if (win) { try { win.opener = null; } catch (err) { /* ignore */ } } else { window.location.href = href; }
+        showStatus('success', msgs.okWa);
+      }
+    });
+  });
 })();
