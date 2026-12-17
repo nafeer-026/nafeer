@@ -632,3 +632,40 @@ body.nav-open .wa-float { opacity: 0; pointer-events: none; }
 .positions-field .field-hint { width: 100%; margin: 0 0 .3rem; }
 .radio input[type="checkbox"]:checked + span::before { content: '✓'; font-weight: 800; }
 @media (max-width: 860px) { .samples-grid { grid-template-columns: 1fr; } }
+
+/* ===== Home hero v5: forest green + gold, type only ===== */
+.hero.hero-v5 { padding: 0; display: flex; flex-direction: column; min-height: min(88svh, 820px); color: #fff;
+  background: radial-gradient(90% 80% at 85% 0%, #135443 0%, transparent 60%), linear-gradient(180deg, #0b3d30 0%, #062820 100%); }
+[dir="rtl"] .hero.hero-v5 { background: radial-gradient(90% 80% at 15% 0%, #135443 0%, transparent 60%), linear-gradient(180deg, #0b3d30 0%, #062820 100%); }
+.hv-main { flex: 1; display: flex; align-items: center; padding-block: clamp(48px, 8vh, 96px); }
+.hv-grid { display: grid; grid-template-columns: 1.6fr 1fr; align-items: center; gap: 40px; }
+.hv-label { display: flex; align-items: center; gap: 16px; margin: 0 0 32px; font-size: .82rem; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; color: #d4a843; }
+.hv-label::before { content: ""; width: 48px; height: 1px; background: #d4a843; }
+html[lang="ar"] .hv-label { letter-spacing: 0; font-size: 1rem; }
+.hero.hero-v5 h1 { margin: 0; max-width: none; color: #fff; font-size: clamp(2.8rem, 5.6vw, 5.4rem); line-height: 1; font-weight: 800; letter-spacing: -.045em; }
+.hero.hero-v5 h1 span { display: block; color: #d4a843; }
+html[lang="ar"] .hero.hero-v5 h1 { font-size: clamp(2.6rem, 6vw, 5.2rem); line-height: 1.25; letter-spacing: 0; }
+.hv-lead { margin: 32px 0 0; max-width: 40ch; font-size: clamp(1.05rem, 1.5vw, 1.25rem); line-height: 1.65; color: rgba(255,255,255,.76); }
+html[lang="ar"] .hv-lead { line-height: 1.9; }
+.hv-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 36px; margin-top: 44px; }
+.hv-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 58px; padding: 16px 32px; border-radius: 4px; background: #d4a843; color: #102542; font-weight: 800; font-size: 1.02rem; text-decoration: none; transition: background-color .2s, transform .25s; }
+.hv-btn:hover { background: #e2bb5e; color: #102542; transform: translateY(-2px); }
+.hv-link { color: #fff; font-weight: 700; text-decoration: none; padding-bottom: 6px; background: linear-gradient(#d4a843, #d4a843) 0 100% / 100% 1px no-repeat; }
+.hv-link:hover { color: #fff; background-size: 100% 2px; }
+.hv-btn:focus-visible, .hv-link:focus-visible { outline: 3px solid #d4a843; outline-offset: 4px; }
+.hv-seal { justify-self: center; position: relative; width: min(100%, 340px); aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(212,168,67,.28); }
+.hv-seal::before { content: ""; position: absolute; inset: 9%; border-radius: 50%; border: 1px solid rgba(212,168,67,.5); }
+.hv-seal img { width: 62%; height: auto; border-radius: 50%; background: #fff; padding: 4%; box-shadow: 0 40px 80px -30px rgba(0,0,0,.55); }
+.hv-band { border-top: 1px solid rgba(212,168,67,.28); }
+.hv-band ol { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; padding: 0; list-style: none; }
+.hv-band li { padding: 26px 0 30px; font-weight: 700; font-size: 1rem; color: #fff; }
+.hv-band li + li { padding-inline-start: 28px; border-inline-start: 1px solid rgba(212,168,67,.28); }
+.hv-band small { display: block; margin-bottom: 8px; font-size: .78rem; font-weight: 700; letter-spacing: .18em; color: #d4a843; font-family: var(--font); }
+.hv-band li p { margin: 6px 0 0; font-size: .85rem; font-weight: 400; color: rgba(255,255,255,.74); }
+@media (max-width: 860px) {
+  .hv-grid { grid-template-columns: 1fr; } .hv-seal { display: none; }
+  .hv-band ol { grid-template-columns: repeat(2, 1fr); }
+  .hv-band li:nth-child(3) { padding-inline-start: 0; border-inline-start: 0; }
+  .hv-band li:nth-child(n+3) { border-top: 1px solid rgba(212,168,67,.28); }
+}
+@media (max-width: 560px) { .hv-actions { flex-direction: column; align-items: stretch; } .hv-link { align-self: flex-start; } .hv-band li { padding: 18px 0 20px; font-size: .92rem; } .hv-band li + li { padding-inline-start: 16px; } }
