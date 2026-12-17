@@ -214,8 +214,20 @@
       var text = lines.join('\n');
       var method = (form.querySelector('input[name="method"]:checked') || {}).value || 'whatsapp';
       if (method === 'email') {
-        window.location.href = 'mailto:' + email + '?subject=' + encodeURIComponent(msgs.subject + ' — ' + val('name')) + '&body=' + encodeURIComponent(text);
+        var subj = msgs.subject + ' — ' + val('name');
+        window.location.href = 'mailto:' + email + '?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(text);
         showStatus('success', msgs.okEmail);
+        if (statusEl && msgs.gmail) {
+          var p = document.createElement('p');
+          var a = document.createElement('a');
+          a.href = 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(email) + '&su=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(text);
+          a.target = '_blank'; a.rel = 'noopener'; a.textContent = msgs.gmail;
+          p.appendChild(a);
+          p.appendChild(document.createTextNode(' ' + (msgs.gmailTo || '') + ' '));
+          var m = document.createElement('a'); m.href = 'mailto:' + email; m.textContent = email; m.dir = 'ltr';
+          p.appendChild(m);
+          statusEl.appendChild(p);
+        }
       } else {
         var href = 'https://wa.me/' + waNumber + '?text=' + encodeURIComponent(text);
         var win = window.open(href, '_blank');
