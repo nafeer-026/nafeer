@@ -63,7 +63,7 @@ module.exports = {
     formIntro: 'It takes 2 minutes. Your application opens in WhatsApp or email, ready to send.',
     f: { name: 'Full name', email: 'Email', phone: 'WhatsApp number', country: 'Country', langs: 'Languages', lAr: 'Arabic', lEn: 'English', lBoth: 'Both', positions: 'Position(s)', positionsHint: 'Choose one or more.', why: 'Why do you want to join NAFEER DIGITAL?', whyHint: '2 to 3 sentences.', link: 'Link to previous work (optional)', method: 'Send my application by', viaWa: 'WhatsApp', viaEmail: 'Email', submit: 'Send application', required: 'required',
       errName: 'Please enter your full name.', errEmail: 'Please enter a valid email.', errPos: 'Please choose at least one position.', errWhy: 'Please write a few words (at least 20 characters).', errSummary: 'Please check the fields marked in red.',
-      okWa: 'WhatsApp is opening with your application. Press send to finish.', okEmail: 'Your email app is opening with your application. Press send to finish.',
+      okWa: 'WhatsApp is opening with your application. Press send to finish.', okEmail: 'Your email app is opening with your application. Press send to finish.', gmail: 'Nothing opened? Send it with Gmail', gmailTo: 'or email us at',
       hello: 'Hello NAFEER DIGITAL, I would like to apply for the internship.', subject: 'Internship application', noscript: 'Please enable JavaScript, or send your application on WhatsApp: +60 11-7006 6150.' }
   },
   ar: {
@@ -129,7 +129,7 @@ module.exports = {
     formIntro: 'يستغرق دقيقتين. يُفتح طلبك في واتساب أو البريد الإلكتروني جاهزاً للإرسال.',
     f: { name: 'الاسم الكامل', email: 'البريد الإلكتروني', phone: 'رقم واتساب', country: 'الدولة', langs: 'اللغات', lAr: 'العربية', lEn: 'الإنجليزية', lBoth: 'كلتاهما', positions: 'الوظيفة أو الوظائف', positionsHint: 'اختر وظيفة واحدة أو أكثر.', why: 'لماذا تريد الانضمام إلى نفير الرقمي؟', whyHint: 'جملتان أو ثلاث.', link: 'رابط لأعمال سابقة (اختياري)', method: 'أرسل طلبي عبر', viaWa: 'واتساب', viaEmail: 'البريد الإلكتروني', submit: 'أرسل الطلب', required: 'مطلوب',
       errName: 'يرجى كتابة اسمك الكامل.', errEmail: 'يرجى كتابة بريد إلكتروني صحيح.', errPos: 'يرجى اختيار وظيفة واحدة على الأقل.', errWhy: 'يرجى كتابة بضع كلمات (20 حرفاً على الأقل).', errSummary: 'يرجى مراجعة الحقول المعلّمة باللون الأحمر.',
-      okWa: 'يُفتح واتساب الآن بطلبك. اضغط إرسال للإنهاء.', okEmail: 'يُفتح تطبيق البريد الآن بطلبك. اضغط إرسال للإنهاء.',
+      okWa: 'يُفتح واتساب الآن بطلبك. اضغط إرسال للإنهاء.', okEmail: 'يُفتح تطبيق البريد الآن بطلبك. اضغط إرسال للإنهاء.', gmail: 'لم يُفتح شيء؟ أرسله عبر Gmail', gmailTo: 'أو راسلنا على',
       hello: 'مرحباً نفير الرقمي، أرغب في التقديم على التدريب.', subject: 'طلب تدريب', noscript: 'يرجى تفعيل جافاسكربت في المتصفح، أو أرسل طلبك عبر واتساب: ‎+60 11-7006 6150.' }
   }
 };
