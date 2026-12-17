@@ -18,7 +18,7 @@ const CAREERS = require('./site/careers');
 const ROOT = path.resolve(__dirname, '..');
 const BASE = 'https://nafeerdigital.com';
 const WA = '601170066150';
-const VERSION = '5.7.0';
+const VERSION = '5.7.1';
 const BUILD_DATE = '2026-12-15';
 const GSC = 'pHGw0vupvAE1qp4qhLAsADMRdPb1nyMQPj-5F0iyhZA';
 const LANGS = ['en', 'ar'];
@@ -376,7 +376,7 @@ const C = {
     homeTitle: 'NAFEER DIGITAL | Bilingual Digital Marketing Agency, Malaysia',
     homeDesc: 'Malaysia-based digital marketing agency serving businesses worldwide in English and Arabic: websites, SEO, content, social media, paid campaigns and B2B leads.',
     v5Label: 'NAFEER DIGITAL · Digital agency', v5Where: 'Malaysia · Working worldwide',
-    v5Title: ['Grow your business', 'online.'],
+    v5Title: ['Take Your Business to the Next Level', 'with Professional Digital Solutions, Innovative Technology, and Smart Marketing Strategies.'],
     v5Lead: 'We help growing businesses win more customers with digital marketing, automation and fast websites.',
     v5Cta: 'Free consultation on WhatsApp', v5Link: 'See our services', v5Note: 'Free, with no commitment.',
     v5Band: [['Digital Marketing', 'Social media, ads and content'], ['SEO', 'Be found on Google'], ['Automation', 'Workflows that save time'], ['Web Development', 'Fast, modern websites']],
@@ -440,7 +440,7 @@ const C = {
     homeTitle: 'نفير الرقمي | وكالة تسويق رقمي ثنائية اللغة في ماليزيا',
     homeDesc: 'وكالة تسويق رقمي مقرها ماليزيا تخدم الأنشطة حول العالم بالعربية والإنجليزية: تصميم المواقع، وتحسين البحث، والمحتوى، والحملات المدفوعة، وتوليد العملاء.',
     v5Label: 'نفير الرقمي · وكالة رقمية', v5Where: 'ماليزيا · نعمل حول العالم',
-    v5Title: ['نُنمّي عملك', 'رقمياً.'],
+    v5Title: ['ارتقِ بعملك إلى المستوى التالي', 'بحلول رقمية احترافية، وتقنيات مبتكرة، واستراتيجيات تسويق ذكية.'],
     v5Lead: 'نساعد الأعمال الطموحة على كسب عملاء أكثر عبر التسويق الرقمي والأتمتة والمواقع السريعة.',
     v5Cta: 'استشارة مجانية عبر واتساب', v5Link: 'تعرّف على خدماتنا', v5Note: 'مجانية وبدون أي التزام.',
     v5Band: [['التسويق الرقمي', 'تواصل اجتماعي وإعلانات ومحتوى'], ['تحسين محركات البحث', 'الظهور في نتائج Google'], ['الأتمتة', 'أنظمة توفّر وقتك'], ['تطوير المواقع', 'مواقع سريعة وعصرية']],
