@@ -148,7 +148,8 @@ function appPath(slug, id) { return `careers/applications/${slug}/${id}.json`; }
 
 /* ---------- notification email (Resend REST API) ---------- */
 const escHtml = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-async function notify(app, adminUrl) {
+async function notify(app, adminUrl, links) {
+  links = links || {};
   const key = process.env.RESEND_API_KEY;
   const to = (process.env.RECRUITMENT_EMAIL || '').split(',').map(s => s.trim()).filter(Boolean);
   if (!key || !to.length) return { sent: false, reason: 'not_configured' };
@@ -163,9 +164,9 @@ async function notify(app, adminUrl) {
 <table style="border-collapse:collapse;width:100%">${rows.map(([k, v]) => `<tr><td style="padding:6px 10px;border-bottom:1px solid #eee;color:#6e5d63;white-space:nowrap">${escHtml(k)}</td><td style="padding:6px 10px;border-bottom:1px solid #eee">${escHtml(v)}</td></tr>`).join('')}</table>
 <h3 style="color:#32131b;margin:18px 0 6px">Why they want to join</h3><p style="white-space:pre-wrap;margin:0">${escHtml(app.motivation)}</p>
 ${app.comments ? `<h3 style="color:#32131b;margin:18px 0 6px">Additional comments</h3><p style="white-space:pre-wrap;margin:0">${escHtml(app.comments)}</p>` : ''}
-<p style="margin:22px 0"><a href="${escHtml(adminUrl)}" style="background:#c69a35;color:#1c0a0f;padding:12px 18px;border-radius:999px;text-decoration:none;font-weight:bold">Open in Careers Admin (CV and photo)</a></p>
-<p style="color:#6e5d63;font-size:13px">The CV and photo are stored privately. Sign in to the admin to view or download them.</p></div>`;
-  const text = rows.map(([k, v]) => `${k}: ${v}`).join('\n') + `\n\nWhy they want to join:\n${app.motivation}\n${app.comments ? `\nAdditional comments:\n${app.comments}\n` : ''}\nReview (CV and photo): ${adminUrl}\n`;
+<p style="margin:22px 0">${links.cv ? `<a href="${escHtml(links.cv)}" style="background:#c69a35;color:#1c0a0f;padding:12px 18px;border-radius:999px;text-decoration:none;font-weight:bold;margin-right:8px">Download CV</a>` : ''}${links.photo ? `<a href="${escHtml(links.photo)}" style="background:#32131b;color:#fff;padding:12px 18px;border-radius:999px;text-decoration:none;font-weight:bold">View photo</a>` : ''}</p>
+<p style="color:#6e5d63;font-size:13px">These download links work for 90 days without a password. You can also <a href="${escHtml(adminUrl)}">open the application in the Careers admin</a>.</p></div>`;
+  const text = rows.map(([k, v]) => `${k}: ${v}`).join('\n') + `\n\nWhy they want to join:\n${app.motivation}\n${app.comments ? `\nAdditional comments:\n${app.comments}\n` : ''}\n${links.cv ? `Download CV: ${links.cv}\n` : ''}${links.photo ? `View photo: ${links.photo}\n` : ''}Careers admin: ${adminUrl}\n`;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 8000);
   try {

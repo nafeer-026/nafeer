@@ -1,7 +1,7 @@
 /* POST /api/apply — receives one internship application (JSON). Files are uploaded first with
    /api/upload; this endpoint receives their signed tokens. The application is stored privately
    in Vercel Blob and the recruitment team is emailed (Resend) when configured. */
-const { send, handler, HttpError, readJSON, clientIp, rateLimit, sameOrigin, verify, siteOrigin, randomId } = require('./_lib/http');
+const { send, handler, HttpError, readJSON, clientIp, rateLimit, sameOrigin, verify, sign, siteOrigin, randomId } = require('./_lib/http');
 const storage = require('./_lib/storage');
 const { readConfig, isAccepting, validateApplication, appPath, notify } = require('./_lib/careers');
 
@@ -47,6 +47,9 @@ module.exports = handler(async (req, res) => {
   await storage.putJSON(appPath(d.position, id), app);
 
   const adminUrl = `${siteOrigin(req)}/admin/careers/?position=${encodeURIComponent(d.position)}&id=${encodeURIComponent(id)}`;
-  const mail = await notify(app, adminUrl);
-  send(res, 200, { ok: true, id, notified: mail.sent, adminUrl: mail.sent ? undefined : adminUrl });
+  const exp = Date.now() + 90 * 24 * 60 * 60 * 1000;
+  const dl = k => `${siteOrigin(req)}/api/admin/?action=dl&t=${encodeURIComponent(sign('dl', { p: d.position, i: id, k, exp }))}`;
+  const links = { cv: dl('cv'), photo: dl('photo') };
+  const mail = await notify(app, adminUrl, links);
+  send(res, 200, mail.sent ? { ok: true, id, notified: true } : { ok: true, id, notified: false, adminUrl, cvUrl: links.cv, photoUrl: links.photo });
 });

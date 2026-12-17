@@ -10,6 +10,7 @@
    GET  list    &position=slug              -> application summaries, newest first
    GET  app     &position=slug&id=…         -> one application
    GET  file    &position=slug&id=…&kind=cv|photo[&inline=1] -> streams the file
+   GET  dl      &t=<signed token>         -> streams a file from an emailed link (no login)
    POST delete  { position, id }            -> deletes an application and its files */
 const crypto = require('crypto');
 const { send, handler, HttpError, readJSON, query, clientIp, rateLimit, sameOrigin, sign, verify } = require('./_lib/http');
@@ -72,6 +73,27 @@ async function mapLimit(items, limit, fn) {
   return out;
 }
 
+async function streamFile(res, slug, id, kind, inline) {
+    if (kind !== 'cv' && kind !== 'photo') throw new HttpError(400, 'invalid_kind');
+    const app = await loadApp(slug, id);
+    const f = app.files && app.files[kind];
+    if (!f || !/^careers\/uploads\//.test(f.path)) throw new HttpError(404, 'not_found');
+    const r = await storage.getStream(f.path);
+    if (!r) throw new HttpError(404, 'not_found');
+    const ext = f.path.split('.').pop();
+    const safeName = `${app.name.replace(/[^\p{L}\p{N} _-]+/gu, '').trim().replace(/\s+/g, '-') || 'applicant'}-${kind}.${ext}`;
+    inline = inline && kind === 'photo';
+    res.statusCode = 200;
+    res.setHeader('Content-Type', f.type || r.contentType || 'application/octet-stream');
+    res.setHeader('Content-Disposition', `${inline ? 'inline' : 'attachment'}; filename="${kind}.${ext}"; filename*=UTF-8''${encodeURIComponent(safeName)}`);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox");
+    if (r.size) res.setHeader('Content-Length', String(r.size));
+    r.stream.on('error', () => res.destroy());
+    r.stream.pipe(res);
+  }
+
 const actions = {
   async me(req, res) { send(res, 200, { ok: true, authenticated: authed(req), storage: storage.isConfigured(), email: Boolean(process.env.RESEND_API_KEY && process.env.RECRUITMENT_EMAIL) }); },
 
@@ -125,27 +147,16 @@ const actions = {
   async file(req, res) {
     requireAuth(req);
     const q = query(req);
-    const kind = q.get('kind');
-    if (kind !== 'cv' && kind !== 'photo') throw new HttpError(400, 'invalid_kind');
-    const app = await loadApp(q.get('position'), q.get('id'));
-    const f = app.files && app.files[kind];
-    if (!f || !/^careers\/uploads\//.test(f.path)) throw new HttpError(404, 'not_found');
-    const r = await storage.getStream(f.path);
-    if (!r) throw new HttpError(404, 'not_found');
-    const ext = f.path.split('.').pop();
-    const safeName = `${app.name.replace(/[^\p{L}\p{N} _-]+/gu, '').trim().replace(/\s+/g, '-') || 'applicant'}-${kind}.${ext}`;
-    const inline = q.get('inline') === '1' && kind === 'photo';
-    res.statusCode = 200;
-    res.setHeader('Content-Type', f.type || r.contentType || 'application/octet-stream');
-    res.setHeader('Content-Disposition', `${inline ? 'inline' : 'attachment'}; filename="${kind}.${ext}"; filename*=UTF-8''${encodeURIComponent(safeName)}`);
-    res.setHeader('Cache-Control', 'private, no-store');
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox");
-    if (r.size) res.setHeader('Content-Length', String(r.size));
-    r.stream.on('error', () => res.destroy());
-    r.stream.pipe(res);
+    await streamFile(res, q.get('position'), q.get('id'), q.get('kind'), q.get('inline') === '1');
   },
 
+  /* Signed download link sent in the notification email, so the team can open the CV or
+     photo straight from the email without signing in. Valid for 90 days. */
+  async dl(req, res) {
+    const t = verify('dl', query(req).get('t'));
+    if (!t) throw new HttpError(403, 'link_expired');
+    await streamFile(res, t.p, t.i, t.k, t.k === 'photo');
+  },
   async delete(req, res) {
     requireAuth(req); requirePost(req);
     const body = await readJSON(req, 4096);

@@ -377,7 +377,7 @@
             access_key: key, subject: 'New internship application: ' + msgs.positionEn + ' — ' + data.name,
             from_name: 'NAFEER DIGITAL Careers', replyto: data.email, botcheck: '',
             position: msgs.positionEn, name: data.name, email: data.email, whatsapp: data.phone, country: data.country,
-            message: data.motivation, review: 'CV and photo are stored privately. Review in the Careers admin: ' + (res.adminUrl || '')
+            message: data.motivation, cv_download: res.cvUrl || '', photo_view: res.photoUrl || '', admin: res.adminUrl || '', note: 'CV and photo links open directly (valid 90 days, no password needed).'
           })
         }).catch(function () {});
       } catch (e) { /* ignore */ }
