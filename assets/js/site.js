@@ -193,6 +193,7 @@
     function picked(n) { return Array.prototype.slice.call(form.querySelectorAll('input[name="' + n + '"]:checked')).map(function (x) { return x.value; }); }
     function setError(n, m) { var out = form.querySelector('[data-error-for="' + n + '"]'); var el = form.elements[n]; if (el && el.setAttribute) el.setAttribute('aria-invalid', m ? 'true' : 'false'); if (out) out.textContent = m || ''; }
     function showStatus(kind, text) { if (!statusEl) return; statusEl.hidden = false; statusEl.className = 'form-status ' + (kind === 'error' ? 'is-error' : 'is-success'); statusEl.textContent = text; }
+    if (/[?&]sent=1/.test(window.location.search)) showStatus('success', msgs.okSent);
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var ok = true, first = null;
@@ -215,36 +216,22 @@
       var method = (form.querySelector('input[name="method"]:checked') || {}).value || 'whatsapp';
       if (method === 'email') {
         var subj = msgs.subject + ' — ' + val('name');
-        var btn = form.querySelector('button[type="submit"]');
-        var gmailFallback = function () {
-          showStatus('error', msgs.errSend || '');
-          var p = document.createElement('p');
-          var a = document.createElement('a');
-          a.href = 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(email) + '&su=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(text);
-          a.target = '_blank'; a.rel = 'noopener'; a.textContent = msgs.gmail;
-          p.appendChild(a);
-          p.appendChild(document.createTextNode(' ' + (msgs.gmailTo || '') + ' '));
-          var m = document.createElement('a'); m.href = 'mailto:' + email; m.textContent = email; m.dir = 'ltr';
-          p.appendChild(m);
-          statusEl.appendChild(p);
+        var post = document.createElement('form');
+        post.method = 'POST';
+        post.action = 'https://formsubmit.co/' + email;
+        post.style.display = 'none';
+        var back = window.location.origin + window.location.pathname + '?sent=1#apply';
+        var data = {
+          _subject: subj, _template: 'table', _captcha: 'false', _next: back, _replyto: val('email'),
+          name: val('name'), email: val('email'), whatsapp: val('phone'), country: val('country'),
+          languages: langs.join(', '), positions: pos.join(', '), link: val('link'), why: val('why')
         };
-        if (btn) btn.disabled = true;
-        showStatus('success', msgs.sending || '...');
-        fetch('https://formsubmit.co/ajax/' + email, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          body: JSON.stringify({
-            _subject: subj, _template: 'table', _captcha: 'false', _replyto: val('email'),
-            name: val('name'), email: val('email'), whatsapp: val('phone'), country: val('country'),
-            languages: langs.join(', '), positions: pos.join(', '), link: val('link'), why: val('why')
-          })
-        }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
-          .then(function (res) {
-            if (btn) btn.disabled = false;
-            if (res.ok && String(res.j.success) === 'true') { showStatus('success', msgs.okSent); form.reset(); }
-            else gmailFallback();
-          })
-          .catch(function () { if (btn) btn.disabled = false; gmailFallback(); });
+        Object.keys(data).forEach(function (k) {
+          var inp = document.createElement('input'); inp.type = 'hidden'; inp.name = k; inp.value = data[k]; post.appendChild(inp);
+        });
+        document.body.appendChild(post);
+        showStatus('success', msgs.sending || '');
+        post.submit();
       } else {
         var href = 'https://wa.me/' + waNumber + '?text=' + encodeURIComponent(text);
         var win = window.open(href, '_blank');
