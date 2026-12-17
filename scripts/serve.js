@@ -20,9 +20,22 @@ function resolveFile(p) {
   const cands = [path.join(ROOT, clean), path.join(ROOT, clean, 'index.html'), path.join(ROOT, clean + '.html')];
   return cands.find(f => f.startsWith(ROOT) && fs.existsSync(f) && fs.statSync(f).isFile());
 }
+/* /api/<name> runs api/<name>.js like a Vercel Function. For local testing without a Blob store,
+   start with CAREERS_LOCAL_STORE=/tmp/careers ADMIN_SECRET=... ADMIN_PASSWORD=... */
+function apiHandler(p) {
+  const m = p.match(/^\/api\/([a-z0-9-]+)\/?$/);
+  if (!m) return null;
+  const file = path.join(ROOT, 'api', m[1] + '.js');
+  return fs.existsSync(file) ? require(file) : null;
+}
 http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
   let p = u.pathname;
+  if (p.startsWith('/api/')) {
+    const h = apiHandler(p);
+    if (h) return h(req, res);
+    res.writeHead(404, { 'Content-Type': 'application/json' }); return res.end('{"ok":false,"error":"not_found"}');
+  }
   const red = matchRedirect(p);
   if (red) { res.writeHead(308, { Location: red + u.search }); return res.end(); }
   if (p.endsWith('.html')) { const to = p.replace(/(index)?\.html$/, '').replace(/\/?$/, '/'); res.writeHead(308, { Location: to + u.search }); return res.end(); }

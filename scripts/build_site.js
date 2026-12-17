@@ -14,11 +14,12 @@ const articlesMeta = require('./site/articles_meta');
 const articleText = { en: require('./site/articles_en'), ar: require('./site/articles_ar') };
 const { icon, whatsapp } = require('./site/icons');
 const CAREERS = require('./site/careers');
+const { POSITIONS } = require('../api/_lib/positions');
 
 const ROOT = path.resolve(__dirname, '..');
 const BASE = 'https://nafeerdigital.com';
 const WA = '601170066150';
-const VERSION = '5.7.2';
+const VERSION = '5.8.0';
 const BUILD_DATE = '2026-12-15';
 const GSC = 'pHGw0vupvAE1qp4qhLAsADMRdPb1nyMQPj-5F0iyhZA';
 const LANGS = ['en', 'ar'];
@@ -42,7 +43,8 @@ const url = {
   work: l => `/${l}/work/`,
   project: (l, s) => `/${l}/work/${s}/`,
   contact: l => `/${l}/contact/`,
-  careers: l => `/${l}/careers/`
+  careers: l => `/${l}/careers/`,
+  position: (l, s) => `/${l}/careers/${s}/`
 };
 const abs = p => BASE + p;
 
@@ -916,103 +918,288 @@ function buildProject(w, i, l) {
 }
 
 /* ---------------- CAREERS ---------------- */
-function applyForm(l) {
-  const c = CAREERS[l]; const f = c.f; const id = 'apply';
-  const req = `<span class="req" aria-hidden="true">*</span><span class="visually-hidden"> (${f.required})</span>`;
-  const msgs = { gmail: f.gmail, gmailTo: f.gmailTo, sending: f.sending, okSent: f.okSent, errSend: f.errSend, errName: f.errName, errEmail: f.errEmail, errPos: f.errPos, errWhy: f.errWhy, errSummary: f.errSummary, okWa: f.okWa, okEmail: f.okEmail, hello: f.hello, subject: f.subject,
-    lName: f.name, lEmail: f.email, lPhone: f.phone, lCountry: f.country, lLangs: f.langs, lPos: f.positions, lWhy: f.why, lLink: f.link.replace(/ \(.*\)$/, '') };
-  const pos = c.positions.map(x => `<label class="radio"><input type="checkbox" name="positions" value="${esc(x.t)}"><span>${esc(x.t)}</span></label>`).join('');
-  return `<div class="form-card" id="${id}">
-  <h2 class="form-title">${esc(c.formTitle)}</h2>
-  <p class="form-intro">${esc(c.formIntro)}</p>
-  <noscript><p class="form-status is-error">${esc(f.noscript)}</p></noscript>
-  <form class="enquiry-form apply-form" novalidate data-apply data-w3f="d1d05111-12a8-491e-95d1-6ddb8a54a7dd" data-wa-number="${WA}" data-email="nafeerdigital@gmail.com" data-msgs="${esc(JSON.stringify(msgs))}">
-    <div class="field-row">
-      <div class="field"><label for="${id}-name">${f.name}${req}</label><input id="${id}-name" name="name" type="text" autocomplete="name" required><p class="field-error" data-error-for="name"></p></div>
-      <div class="field"><label for="${id}-email">${f.email}${req}</label><input id="${id}-email" name="email" type="email" autocomplete="email" inputmode="email" dir="ltr" required><p class="field-error" data-error-for="email"></p></div>
+const posMeta = slug => POSITIONS.find(x => x.slug === slug);
+const checkList = (list, cls = 'check-list') => `<ul class="${cls}">${list.map(x => `<li>${icon('check', 'icon icon-sm')}<span>${esc(x)}</span></li>`).join('')}</ul>`;
+function seatsMsgs(l) {
+  const c = CAREERS[l];
+  return esc(JSON.stringify({ one: c.seatsOne, two: c.seatsTwo || '', few: c.seatsFew || c.seatsMany, many: c.seatsMany, closed: c.seatsClosed, fallback: c.seatsFallback }));
+}
+const seatBadge = (slug, l, extra = '') => `<span class="seat-badge${extra ? ' ' + extra : ''}" data-seats="${slug}"><span class="seat-dot" aria-hidden="true"></span><span data-seats-text>${esc(CAREERS[l].seatsFallback)}</span></span>`;
+function heroImage(slug, alt, eager) {
+  return picture({ ...blogImg(slug), alt, eager, cls: 'ch-img', sizes: '(min-width: 960px) 45vw, 100vw' });
+}
+
+function positionCard(pos, l) {
+  const c = CAREERS[l]; const d = c.positions[pos.slug];
+  const href = url.position(l, pos.slug);
+  return `<article class="pcard reveal">
+  <div class="pcard-media">${picture({ ...blogImg(d.img), alt: d.imgAlt, sizes: '(min-width: 960px) 40vw, 100vw' })}<span class="pcard-num" aria-hidden="true">${pos.num}</span></div>
+  <div class="pcard-body">
+    <div class="pcard-top"><p class="pcard-kicker">${esc(c.positionLabel)} ${pos.num}</p>${seatBadge(pos.slug, l)}</div>
+    <h3><a href="${href}">${esc(d.title)}</a></h3>
+    <p class="pcard-overview">${esc(d.overview)}</p>
+    <p class="pcard-label">${esc(c.focusLabel)}</p>
+    <ul class="focus-list">${d.focus.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
+    <ul class="pcard-meta"><li>${icon('calendar', 'icon icon-sm')}<span>${esc(c.duration)}</span></li><li>${icon('award', 'icon icon-sm')}<span>${esc(c.recognition)}</span></li></ul>
+    <div class="pcard-actions">
+      <a class="btn btn-outline" href="${href}">${esc(c.viewDetails)}<span class="visually-hidden">: ${esc(d.title)}</span></a>
+      <a class="btn btn-primary" href="${href}#apply" data-apply-link="${pos.slug}">${esc(c.applyNow)}<span class="visually-hidden">: ${esc(d.title)}</span>${arrow()}</a>
     </div>
-    <div class="field-row">
-      <div class="field"><label for="${id}-phone">${f.phone}</label><input id="${id}-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" dir="ltr"></div>
-      <div class="field"><label for="${id}-country">${f.country}</label><input id="${id}-country" name="country" type="text" autocomplete="country-name"></div>
-    </div>
-    <fieldset class="field method"><legend>${f.langs}</legend>
-      <label class="radio"><input type="radio" name="langs" value="${esc(f.lAr)}"><span>${f.lAr}</span></label>
-      <label class="radio"><input type="radio" name="langs" value="${esc(f.lEn)}"><span>${f.lEn}</span></label>
-      <label class="radio"><input type="radio" name="langs" value="${esc(f.lBoth)}" checked><span>${f.lBoth}</span></label>
-    </fieldset>
-    <fieldset class="field method positions-field"><legend>${f.positions}${req}</legend><p class="field-hint">${f.positionsHint}</p><div class="pos-grid">${pos}</div><p class="field-error" data-error-for="positions"></p></fieldset>
-    <div class="field"><label for="${id}-why">${f.why}${req}</label><textarea id="${id}-why" name="why" rows="4" required></textarea><p class="field-hint">${f.whyHint}</p><p class="field-error" data-error-for="why"></p></div>
-    <div class="field"><label for="${id}-link">${f.link}</label><input id="${id}-link" name="link" type="url" inputmode="url" dir="ltr" placeholder="https://"></div>
-    <fieldset class="field method"><legend>${f.method}</legend>
-      <label class="radio"><input type="radio" name="method" value="whatsapp" checked><span>${whatsapp('icon icon-sm')}${f.viaWa}</span></label>
-      <label class="radio"><input type="radio" name="method" value="email"><span>${icon('mail', 'icon icon-sm')}${f.viaEmail}</span></label>
-    </fieldset>
-    <button class="btn btn-primary btn-lg btn-block" type="submit">${f.submit}${arrow()}</button>
-    <div class="form-status" role="alert" aria-live="assertive" data-form-status hidden></div>
-  </form>
-</div>`;
+  </div>
+</article>`;
+}
+
+function careersSamples(l) {
+  const c = CAREERS[l];
+  return `<div class="samples-block reveal">
+      <div class="samples-head"><h3>${esc(c.samplesTitle)}</h3><p>${esc(c.samplesLead)}</p></div>
+      <div class="samples-grid">
+        <figure class="sample sample-wide"><a href="/assets/images/careers/sample-certificate.webp" target="_blank" rel="noopener"><img src="/assets/images/careers/sample-certificate.webp" alt="${esc(c.sampleCertAlt)}" width="1400" height="991" loading="lazy" decoding="async"><span class="sample-zoom" aria-hidden="true">${icon('external', 'icon icon-sm')}${esc(c.viewFull)}</span></a><figcaption>${esc(c.sampleCert)}</figcaption></figure>
+        <figure class="sample sample-tall"><a href="/assets/images/careers/sample-recommendation-letter-v2.webp" target="_blank" rel="noopener"><img src="/assets/images/careers/sample-recommendation-letter-v2.webp" alt="${esc(c.sampleLetterAlt)}" width="991" height="1400" loading="lazy" decoding="async"><span class="sample-zoom" aria-hidden="true">${icon('external', 'icon icon-sm')}${esc(c.viewFull)}</span></a><figcaption>${esc(c.sampleLetter)}</figcaption></figure>
+      </div>
+    </div>`;
+}
+function getCards(l) {
+  return `<div class="grid grid-4 get-grid">${CAREERS[l].get.map(x => `<article class="get-card reveal"><span class="get-icon">${icon(x.i)}</span><h3>${esc(x.t)}</h3><p>${esc(x.d)}</p></article>`).join('')}</div>`;
 }
 
 function buildCareers(l) {
   const t = T[l]; const c = CAREERS[l];
   const crumbs = [{ name: t.home, href: url.home(l) }, { name: c.nav, href: url.careers(l) }];
-  const p = { l, path: url.careers(l), altPath: url.careers(other(l)), title: c.metaTitle, description: c.metaDesc, crumbs, section: 'careers', bodyClass: 'careers', wa: c.waText, noBand: true, schema: [faqSchema(c.faqs, abs(url.careers(l)))] };
-  const checks = list => `<ul class="check-list">${list.map(x => `<li>${icon('check', 'icon icon-sm')}<span>${esc(x)}</span></li>`).join('')}</ul>`;
+  const heroImg = blogImg('seo-fundamentals-growing-brands');
+  const p = { l, path: url.careers(l), altPath: url.careers(other(l)), title: c.metaTitle, description: c.metaDesc, crumbs, section: 'careers', bodyClass: 'careers', wa: c.waText, noBand: true,
+    schema: [faqSchema(c.faqs, abs(url.careers(l)))],
+    preloadImage: { src: heroImg.src, srcset: `${heroImg.src640} 640w, ${heroImg.src} 1200w`, sizes: '(min-width: 960px) 45vw, 100vw' } };
   const main = `
-<section class="page-hero">
+<section class="careers-hero" aria-labelledby="careers-title" data-seats-msgs="${seatsMsgs(l)}">
+  <div class="ch-bg" aria-hidden="true"><span class="ring ring-1"></span><span class="ring ring-2"></span><span class="grid-lines"></span></div>
   <div class="container">
     ${crumbsHtml(p)}
-    <p class="eyebrow eyebrow-light">${esc(c.eyebrow)}</p>
-    <h1>${esc(c.h1)}</h1>
-    <p class="page-lead">${esc(c.lead)}</p>
-    <div class="hero-actions"><a class="btn btn-primary btn-lg" href="#apply">${esc(c.apply)}${arrow()}</a><a class="btn btn-ghost-light btn-lg" href="${waLink(c.waText)}" target="_blank" rel="noopener" data-wa>${whatsapp()}<span>${esc(c.askWa)}</span></a></div>
-  </div>
-</section>
-<section class="section">
-  <div class="container">
-    <div class="grid grid-4">${c.facts.map(x => `<article class="benefit reveal">${icon(x.i, 'icon icon-check')}<h3>${esc(x.t)}</h3><p>${esc(x.d)}</p></article>`).join('')}</div>
-  </div>
-</section>
-<section class="section section-alt" aria-labelledby="pos-title">
-  <div class="container">
-    <div class="section-head reveal"><h2 id="pos-title">${esc(c.posTitle)}</h2><p>${esc(c.posLead)}</p></div>
-    <div class="grid grid-4 positions-grid">${c.positions.map(x => `<article class="card reveal"><span class="card-icon">${icon(x.i)}</span><h3>${esc(x.t)}</h3><p>${esc(x.d)}</p><span class="tag">${esc(c.langTag)}</span></article>`).join('')}</div>
-  </div>
-</section>
-<section class="section">
-  <div class="container case-grid">
-    <div class="case-block reveal"><h2>${esc(c.doTitle)}</h2><p>${esc(c.doLead)}</p>${checks(c.doList)}</div>
-    <div class="case-block reveal"><h2>${esc(c.whoTitle)}</h2><p>${esc(c.whoLead)}</p>${checks(c.whoList)}</div>
-  </div>
-</section>
-<section class="section section-process" aria-labelledby="journey-title">
-  <div class="container">
-    <div class="section-head reveal"><h2 id="journey-title">${esc(c.journeyTitle)}</h2></div>
-    <ol class="process-list">${c.journey.map((s, i) => `<li class="process-step reveal"><span class="step-num">${num(i + 1, l)}</span><h3>${esc(s.t)}</h3><p>${esc(s.d)}</p></li>`).join('')}</ol>
-  </div>
-</section>
-<section class="section" aria-labelledby="get-title">
-  <div class="container">
-    <div class="section-head reveal"><h2 id="get-title">${esc(c.getTitle)}</h2></div>
-    <div class="grid grid-4">${c.get.map(x => `<article class="benefit reveal">${icon('check', 'icon icon-check')}<h3>${esc(x.t)}</h3><p>${esc(x.d)}</p></article>`).join('')}</div>
-  </div>
-</section>
-<section class="section section-alt" aria-labelledby="samples-title">
-  <div class="container">
-    <div class="section-head reveal"><h2 id="samples-title">${esc(c.samplesTitle)}</h2><p>${esc(c.samplesLead)}</p></div>
-    <div class="samples-grid">
-      <figure class="sample sample-wide reveal"><a href="/assets/images/careers/sample-certificate.webp" target="_blank" rel="noopener"><img src="/assets/images/careers/sample-certificate.webp" alt="${esc(c.sampleCertAlt)}" width="1400" height="991" loading="lazy" decoding="async"></a><figcaption>${esc(c.sampleCert)}</figcaption></figure>
-      <figure class="sample sample-tall reveal"><a href="/assets/images/careers/sample-recommendation-letter-v2.webp" target="_blank" rel="noopener"><img src="/assets/images/careers/sample-recommendation-letter-v2.webp" alt="${esc(c.sampleLetterAlt)}" width="991" height="1400" loading="lazy" decoding="async"></a><figcaption>${esc(c.sampleLetter)}</figcaption></figure>
+    <div class="ch-grid">
+      <div class="ch-copy">
+        <p class="eyebrow eyebrow-light">${esc(c.eyebrow)}</p>
+        <h1 id="careers-title">${c.h1.map((x, i) => `<span class="ch-line${i === c.h1.length - 1 ? ' ch-accent' : ''}"><span>${esc(x)}</span></span>`).join('')}</h1>
+        <p class="ch-lead">${esc(c.lead)}</p>
+        <p class="ch-lead ch-lead-2">${esc(c.lead2)}</p>
+        <div class="hero-actions"><a class="btn btn-primary btn-lg" href="#positions">${esc(c.ctaExplore)}${arrow()}</a><a class="btn btn-ghost-light btn-lg" href="#why">${esc(c.ctaWhy)}</a></div>
+        <ul class="ch-facts">${c.heroFacts.map(f => `<li>${icon(f.i, 'icon icon-sm')}<span>${esc(f.t)}</span></li>`).join('')}</ul>
+      </div>
+      <div class="ch-visual">
+        <figure class="ch-frame">${heroImage('seo-fundamentals-growing-brands', c.heroAlt, true)}</figure>
+        <div class="ch-card">
+          <p class="ch-card-title">${esc(c.posEyebrow)}</p>
+          <ul>${POSITIONS.map(pos => `<li><a href="${url.position(l, pos.slug)}"><span class="ch-card-num">${pos.num}</span><span class="ch-card-name">${esc(c.positions[pos.slug].title)}</span>${seatBadge(pos.slug, l, 'seat-badge-sm')}</a></li>`).join('')}</ul>
+        </div>
+      </div>
     </div>
+  </div>
+</section>
+<section class="section cw-why" id="why" aria-labelledby="why-title">
+  <div class="container">
+    <div class="cw-head reveal">
+      <div><p class="eyebrow">${esc(c.whyEyebrow)}</p><h2 id="why-title">${esc(c.whyTitle)}</h2></div>
+      <p>${esc(c.whyLead)}</p>
+    </div>
+    <div class="bcard-grid">${c.benefits.map((b, i) => `<article class="bcard reveal"><span class="bcard-num" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span><span class="bcard-icon">${icon(b.i)}</span><h3>${esc(b.t)}</h3><p>${esc(b.d)}</p></article>`).join('')}</div>
+  </div>
+</section>
+<section class="section section-alt cw-positions" id="positions" aria-labelledby="pos-title">
+  <div class="container">
+    <div class="section-head center reveal"><p class="eyebrow">${esc(c.posEyebrow)}</p><h2 id="pos-title">${esc(c.posTitle)}</h2><p>${esc(c.posLead)}</p></div>
+    <div class="pcard-grid">${POSITIONS.map(pos => positionCard(pos, l)).join('')}</div>
+  </div>
+</section>
+<section class="section cw-benefits" id="benefits" aria-labelledby="get-title">
+  <div class="container">
+    <div class="section-head reveal"><p class="eyebrow">${esc(c.getEyebrow)}</p><h2 id="get-title">${esc(c.getTitle)}</h2><p>${esc(c.getLead)}</p></div>
+    ${getCards(l)}
+    ${careersSamples(l)}
     <div class="note-card reveal">${icon('shield')}<div><h2>${esc(c.noteTitle)}</h2><p>${esc(c.note)}</p></div></div>
   </div>
 </section>
+<section class="section section-process cw-process" id="process" aria-labelledby="process-title">
+  <div class="container">
+    <div class="section-head center reveal"><p class="eyebrow eyebrow-light">${esc(c.processEyebrow)}</p><h2 id="process-title">${esc(c.processTitle)}</h2></div>
+    <ol class="timeline">${c.process.map((s, i) => `<li class="timeline-step reveal"><span class="timeline-num">${num(i + 1, l)}</span><h3>${esc(s.t)}</h3><p>${esc(s.d)}</p></li>`).join('')}</ol>
+  </div>
+</section>
 ${faqHtml(c.faqs, l, 'faq')}
-<section class="section section-contact">
-  <div class="container narrow">${applyForm(l)}</div>
+<section class="section cw-final" id="apply" aria-labelledby="final-title">
+  <div class="container">
+    <div class="cw-final-inner reveal">
+      <div><h2 id="final-title">${esc(c.finalTitle)}</h2><p>${esc(c.finalText)}</p></div>
+      <div class="cw-final-actions">
+        ${POSITIONS.map(pos => `<a class="final-pos" href="${url.position(l, pos.slug)}#apply"><span class="final-num">${pos.num}</span><span class="final-name">${esc(c.positions[pos.slug].title)}</span>${arrow()}</a>`).join('')}
+        <a class="text-link final-wa" href="${waLink(c.waText)}" target="_blank" rel="noopener" data-wa>${whatsapp('icon icon-sm')}<span>${esc(c.askWa)}</span></a>
+      </div>
+    </div>
+  </div>
 </section>`;
-  sitemap.push({ en: url.careers('en'), ar: url.careers('ar'), l });
+  sitemap.push({ en: url.careers('en'), ar: url.careers('ar'), l, lastmod: '2026-12-17' });
   return page(p, main);
+}
+
+function applyForm(pos, l) {
+  const c = CAREERS[l]; const f = c.form; const d = c.positions[pos.slug]; const id = 'apply';
+  const req = `<span class="req" aria-hidden="true">*</span><span class="visually-hidden"> (${f.required})</span>`;
+  const opt = `<span class="opt">${esc(f.optionalTag)}</span>`;
+  const msgKeys = ['errName', 'errEmail', 'errPhone', 'errCv', 'errCvType', 'errCvSize', 'errPhoto', 'errPhotoType', 'errPhotoSize', 'errMotivation', 'errMotivationLong', 'errUrl', 'errComments', 'errConsent', 'errSummary', 'errClosed', 'errRate', 'errExpired', 'errSend', 'uploadingCv', 'uploadingPhoto', 'sending', 'success', 'noFile', 'counter', 'closedNote'];
+  const msgs = {}; for (const k of msgKeys) msgs[k] = f[k];
+  msgs.positionTitle = d.title; msgs.positionEn = pos.en; msgs.subject = l === 'ar' ? 'طلب تدريب' : 'Internship application';
+  const file = (name, label, hint, accept, ic) => `<div class="field file-field"><span class="field-label" id="${id}-${name}-label">${label}${req}</span>
+        <div class="file-drop" data-file-drop><input id="${id}-${name}" name="${name}" type="file" accept="${accept}" required aria-labelledby="${id}-${name}-label" aria-describedby="${id}-${name}-hint ${id}-${name}-err"><span class="file-icon">${icon(ic)}</span><span class="file-text"><strong>${esc(f.chooseFile)}</strong><span class="file-name" data-file-name>${esc(f.noFile)}</span></span></div>
+        <p class="field-hint" id="${id}-${name}-hint">${hint}</p><p class="field-error" id="${id}-${name}-err" data-error-for="${name}"></p></div>`;
+  return `<div class="apply-card reveal" data-apply-card>
+  <div class="apply-head">
+    <p class="eyebrow">${esc(f.title)}</p>
+    <h2 id="apply-title"><span class="apply-for">${esc(f.applyingFor)}</span> ${esc(d.title)}</h2>
+    <div class="apply-meta">${seatBadge(pos.slug, l)}<span>${icon('clock', 'icon icon-sm')}${esc(l === 'ar' ? 'دقيقتان إلى ثلاث دقائق' : '2–3 minutes')}</span><span>${icon('lock', 'icon icon-sm')}${esc(l === 'ar' ? 'بياناتك محفوظة بسرية' : 'Kept private')}</span></div>
+    <p class="form-intro">${esc(f.intro)}</p>
+  </div>
+  <noscript><p class="form-status is-error">${esc(f.noscript)}</p></noscript>
+  <p class="form-status is-error" data-closed-note hidden>${esc(f.closedNote)}</p>
+  <form class="enquiry-form apply-form" novalidate data-apply-form data-position="${pos.slug}" data-lang="${l}" data-w3f="d1d05111-12a8-491e-95d1-6ddb8a54a7dd" data-wa-number="${WA}" data-email="nafeerdigital@gmail.com" data-msgs="${esc(JSON.stringify(msgs))}">
+    <div class="field-row">
+      <div class="field"><label for="${id}-name">${f.name}${req}</label><input id="${id}-name" name="name" type="text" autocomplete="name" maxlength="100" required aria-describedby="${id}-name-err"><p class="field-error" id="${id}-name-err" data-error-for="name"></p></div>
+      <div class="field"><label for="${id}-email">${f.email}${req}</label><input id="${id}-email" name="email" type="email" autocomplete="email" inputmode="email" dir="ltr" maxlength="254" required aria-describedby="${id}-email-err"><p class="field-error" id="${id}-email-err" data-error-for="email"></p></div>
+    </div>
+    <div class="field"><label for="${id}-phone">${f.phone}${req}</label><input id="${id}-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" dir="ltr" maxlength="30" required aria-describedby="${id}-phone-hint ${id}-phone-err"><p class="field-hint" id="${id}-phone-hint">${esc(f.phoneHint)}</p><p class="field-error" id="${id}-phone-err" data-error-for="phone"></p></div>
+    <div class="field-row">
+      ${file('cv', f.cv, esc(f.cvHint), '.pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'file')}
+      ${file('photo', f.photo, esc(f.photoHint), '.jpg,.jpeg,.png,image/jpeg,image/png', 'image')}
+    </div>
+    <div class="field"><label for="${id}-motivation">${f.motivation}${req}</label><textarea id="${id}-motivation" name="motivation" rows="5" maxlength="500" required aria-describedby="${id}-motivation-hint ${id}-motivation-err"></textarea><div class="field-foot"><p class="field-hint" id="${id}-motivation-hint">${esc(f.motivationHint)}</p><span class="char-count" data-counter aria-live="polite">${esc(f.counter.replace('{n}', '0'))}</span></div><p class="field-error" id="${id}-motivation-err" data-error-for="motivation"></p></div>
+    <fieldset class="optional-group">
+      <legend>${esc(f.optional)}</legend>
+      <div class="field-row">
+        <div class="field"><label for="${id}-country">${f.country}${opt}</label><input id="${id}-country" name="country" type="text" autocomplete="country-name" maxlength="80"></div>
+        <div class="field"><label for="${id}-linkedin">${f.linkedin}${opt}</label><input id="${id}-linkedin" name="linkedin" type="url" inputmode="url" dir="ltr" maxlength="300" placeholder="https://" aria-describedby="${id}-linkedin-err"><p class="field-error" id="${id}-linkedin-err" data-error-for="linkedin"></p></div>
+      </div>
+      <div class="field"><label for="${id}-portfolio">${f.portfolio}${opt}</label><input id="${id}-portfolio" name="portfolio" type="url" inputmode="url" dir="ltr" maxlength="300" placeholder="https://" aria-describedby="${id}-portfolio-err"><p class="field-error" id="${id}-portfolio-err" data-error-for="portfolio"></p></div>
+      <div class="field"><label for="${id}-comments">${f.comments}${opt}</label><textarea id="${id}-comments" name="comments" rows="3" maxlength="1000" aria-describedby="${id}-comments-err"></textarea><p class="field-error" id="${id}-comments-err" data-error-for="comments"></p></div>
+    </fieldset>
+    <div class="hp-field" aria-hidden="true"><label for="${id}-website">${esc(f.honeypot)}</label><input id="${id}-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+    <div class="field consent-field"><label class="check" for="${id}-consent"><input id="${id}-consent" name="consent" type="checkbox" required aria-describedby="${id}-consent-err"><span class="check-box" aria-hidden="true">${icon('check', 'icon icon-sm')}</span><span>${esc(f.consent)}${req}</span></label><p class="field-error" id="${id}-consent-err" data-error-for="consent"></p></div>
+    <button class="btn btn-primary btn-lg btn-block" type="submit" data-submit><span data-submit-label>${esc(f.submit)}</span>${arrow()}</button>
+    <div class="upload-progress" data-progress hidden><span class="upload-bar"><span data-progress-bar></span></span><span class="upload-label" data-progress-label></span></div>
+    <div class="form-status" role="alert" aria-live="assertive" data-form-status hidden></div>
+  </form>
+  <div class="apply-success" data-apply-success hidden tabindex="-1">
+    <span class="apply-success-icon">${icon('check')}</span>
+    <h3>${esc(f.successTitle)}</h3>
+    <p role="status">${esc(f.success)}</p>
+    <a class="text-link" href="${url.careers(l)}">${esc(c.allPositions)}${arrow()}</a>
+  </div>
+</div>`;
+}
+
+function buildPosition(pos, l) {
+  const t = T[l]; const c = CAREERS[l]; const d = c.positions[pos.slug];
+  const otherPos = POSITIONS.find(x => x.slug !== pos.slug);
+  const od = c.positions[otherPos.slug];
+  const crumbs = [{ name: t.home, href: url.home(l) }, { name: c.nav, href: url.careers(l) }, { name: d.title, href: url.position(l, pos.slug) }];
+  const img = blogImg(d.img);
+  const pageUrl = abs(url.position(l, pos.slug));
+  const p = { l, path: url.position(l, pos.slug), altPath: url.position(other(l), pos.slug), title: d.metaTitle || c.detailMetaTitle(d.title), description: d.metaDesc, crumbs, section: 'careers', bodyClass: 'careers page-position', wa: c.waText, noBand: true,
+    preloadImage: { src: img.src, srcset: `${img.src640} 640w, ${img.src} 1200w`, sizes: '(min-width: 960px) 45vw, 100vw' },
+    schema: [{ '@type': 'Occupation', '@id': `${pageUrl}#occupation`, name: d.title, description: d.overview, responsibilities: d.responsibilities.join(' '), skills: d.requirements.join(' '), occupationLocation: { '@type': 'Country', name: 'Malaysia' } }] };
+  const block = (key, titleTxt, list, cls = '') => `<section class="pd-block${cls ? ' ' + cls : ''} reveal" aria-labelledby="pd-${key}"><h2 id="pd-${key}">${esc(titleTxt)}</h2>${checkList(list)}</section>`;
+  const main = `
+<section class="careers-hero ch-detail" aria-labelledby="pd-title" data-seats-msgs="${seatsMsgs(l)}">
+  <div class="ch-bg" aria-hidden="true"><span class="ring ring-1"></span><span class="ring ring-2"></span><span class="grid-lines"></span></div>
+  <div class="container">
+    ${crumbsHtml(p)}
+    <div class="ch-grid">
+      <div class="ch-copy">
+        <p class="eyebrow eyebrow-light">${esc(l === 'ar' ? 'تدريب' : 'Internship')} · ${esc(c.positionLabel)} ${pos.num}</p>
+        <h1 id="pd-title">${esc(d.title)}</h1>
+        <p class="ch-lead">${esc(d.overview)}</p>
+        <div class="pd-hero-meta">${seatBadge(pos.slug, l)}<span>${icon('calendar', 'icon icon-sm')}${esc(c.duration)}</span><span>${icon('award', 'icon icon-sm')}${esc(c.recognition)}</span></div>
+        <div class="hero-actions"><a class="btn btn-primary btn-lg" href="#apply" data-apply-link="${pos.slug}">${esc(c.applyNow)}${arrow()}</a><a class="btn btn-ghost-light btn-lg" href="${url.careers(l)}#positions">${esc(c.allPositions)}</a></div>
+      </div>
+      <div class="ch-visual"><figure class="ch-frame">${heroImage(d.img, d.imgAlt, true)}</figure></div>
+    </div>
+  </div>
+</section>
+<section class="section pd-section">
+  <div class="container pd-layout">
+    <div class="pd-main">
+      <section class="pd-block pd-overview reveal" aria-labelledby="pd-overview"><h2 id="pd-overview">${esc(c.overviewTitle)}</h2><p>${esc(d.overview)}</p><p class="pcard-label">${esc(c.focusLabel)}</p><ul class="focus-list">${d.focus.map(f => `<li>${esc(f)}</li>`).join('')}</ul></section>
+      ${block('resp', c.respTitle, d.responsibilities)}
+      ${block('req', c.reqTitle, d.requirements)}
+      ${block('adv', c.advTitle, d.advantages, 'pd-soft')}
+      ${block('gain', c.gainTitle, d.gain, 'pd-gain')}
+    </div>
+    <aside class="pd-aside" aria-label="${esc(d.title)}">
+      <div class="pd-sticky">
+        <p class="pd-aside-kicker">${esc(c.positionLabel)} ${pos.num}</p>
+        <p class="pd-aside-title">${esc(d.title)}</p>
+        <dl class="pd-facts">
+          <div><dt>${esc(c.seatsLabel)}</dt><dd>${seatBadge(pos.slug, l)}</dd></div>
+          <div><dt>${esc(c.durationLabel)}</dt><dd>${esc(c.duration)}</dd></div>
+          <div><dt>${esc(c.typeLabel)}</dt><dd>${esc(c.type)}</dd></div>
+          <div><dt>${esc(c.recognitionLabel)}</dt><dd>${esc(c.recognition)}</dd></div>
+        </dl>
+        <a class="btn btn-primary btn-lg btn-block" href="#apply" data-apply-link="${pos.slug}">${esc(c.applyNow)}${arrow()}</a>
+        <a class="text-link pd-wa" href="${waLink(c.waText)}" target="_blank" rel="noopener" data-wa>${whatsapp('icon icon-sm')}<span>${esc(c.askWa)}</span></a>
+      </div>
+    </aside>
+  </div>
+</section>
+<section class="section section-alt" aria-labelledby="pd-benefits">
+  <div class="container">
+    <div class="section-head split reveal"><div><p class="eyebrow">${esc(c.getEyebrow)}</p><h2 id="pd-benefits">${esc(c.benefitsTitle)}</h2></div><a class="text-link" href="${url.careers(l)}#benefits">${esc(c.samplesTitle)}${arrow()}</a></div>
+    ${getCards(l)}
+    <div class="note-card reveal">${icon('shield')}<div><h2>${esc(c.noteTitle)}</h2><p>${esc(c.note)}</p></div></div>
+  </div>
+</section>
+<section class="section section-apply" id="apply" aria-labelledby="apply-title">
+  <div class="container narrow-wide">${applyForm(pos, l)}</div>
+</section>
+<section class="section pd-next">
+  <div class="container">
+    <a class="next-project reveal" href="${url.position(l, otherPos.slug)}"><span class="eyebrow">${esc(c.otherPosition)}</span><span class="next-title">${esc(od.title)}</span>${arrow()}</a>
+  </div>
+</section>`;
+  sitemap.push({ en: url.position('en', pos.slug), ar: url.position('ar', pos.slug), l, lastmod: '2026-12-17' });
+  return page(p, main);
+}
+
+/* Careers admin (noindex, not in the sitemap). All data comes from /api/admin after sign-in. */
+function buildAdmin() {
+  const p = { l: 'en', path: '/admin/careers/', title: 'Careers Admin | NAFEER DIGITAL', description: 'Private recruitment area for NAFEER DIGITAL staff: review internship applications, download documents and manage available seats.', noindex: true, bodyClass: 'admin', noBand: true };
+  const main = `
+<section class="section admin-section">
+  <div class="container">
+    <div class="admin-top"><div><p class="eyebrow">Recruitment</p><h1>Careers admin</h1></div><button class="btn btn-outline btn-sm" type="button" data-admin-logout hidden>Sign out</button></div>
+    <noscript><p class="form-status is-error">Please enable JavaScript to use the admin.</p></noscript>
+    <div class="admin-app" data-admin-app>
+      <form class="form-card admin-login" data-admin-login hidden>
+        <h2 class="form-title">Sign in</h2>
+        <p class="form-intro">Authorised recruitment staff only.</p>
+        <div class="field"><label for="admin-password">Password</label><input id="admin-password" name="password" type="password" autocomplete="current-password" required></div>
+        <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+        <div class="form-status" role="alert" data-admin-login-status hidden></div>
+      </form>
+      <div class="admin-dash" data-admin-dash hidden>
+        <div class="admin-warn" data-admin-warn hidden></div>
+        <h2 class="admin-h2">Positions and seats</h2>
+        <p class="admin-note">Seats are shown on the public pages and never change automatically. A position accepts applications only while it is open and has at least one seat.</p>
+        <form class="admin-seats" data-admin-seats></form>
+        <h2 class="admin-h2">Applications</h2>
+        <div class="admin-tabs" role="tablist" data-admin-tabs></div>
+        <div class="admin-grid">
+          <div class="admin-list" data-admin-list></div>
+          <div class="admin-detail" data-admin-detail><p class="admin-empty">Select an application to see the details.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>`;
+  return page(p, main)
+    .replace(/<link rel="canonical"[^>]*>\n/, '')
+    .replace('content="noindex, follow"', 'content="noindex, nofollow"')
+    .replace('</head>', `<script src="/assets/js/admin.js?v=${VERSION}" defer></script>\n</head>`);
 }
 
 /* ---------------- CONTACT ---------------- */
@@ -1103,14 +1290,18 @@ for (const l of LANGS) {
   work.forEach((w, i) => write(`${l}/work/${w.slug}/index.html`, buildProject(w, i, l)));
   write(`${l}/contact/index.html`, buildContact(l));
   write(`${l}/careers/index.html`, buildCareers(l));
+  for (const pos of POSITIONS) write(`${l}/careers/${pos.slug}/index.html`, buildPosition(pos, l));
 }
 write('404.html', build404());
+write('admin/careers/index.html', buildAdmin());
 write('sitemap.xml', buildSitemap());
 write('robots.txt', `# NAFEER DIGITAL
 User-agent: *
 Allow: /
 Disallow: /scripts/
+Disallow: /admin/
+Disallow: /api/
 
 Sitemap: ${BASE}/sitemap.xml
 `);
-console.log(`Built ${LANGS.length * (3 + services.length + articlesMeta.length + work.length + 3)} pages, 404, sitemap (${sitemap.length * 2 - 0} entries).`);
+console.log(`Built ${LANGS.length * (3 + services.length + articlesMeta.length + work.length + 3 + POSITIONS.length)} pages, 404, admin, sitemap (${sitemap.length * 2 - 0} entries).`);
