@@ -18,7 +18,7 @@ const CAREERS = require('./site/careers');
 const ROOT = path.resolve(__dirname, '..');
 const BASE = 'https://nafeerdigital.com';
 const WA = '601170066150';
-const VERSION = '5.2.0';
+const VERSION = '5.3.0';
 const BUILD_DATE = '2026-12-15';
 const GSC = 'pHGw0vupvAE1qp4qhLAsADMRdPb1nyMQPj-5F0iyhZA';
 const LANGS = ['en', 'ar'];
@@ -917,7 +917,7 @@ function buildProject(w, i, l) {
 function applyForm(l) {
   const c = CAREERS[l]; const f = c.f; const id = 'apply';
   const req = `<span class="req" aria-hidden="true">*</span><span class="visually-hidden"> (${f.required})</span>`;
-  const msgs = { errName: f.errName, errEmail: f.errEmail, errPos: f.errPos, errWhy: f.errWhy, errSummary: f.errSummary, okWa: f.okWa, okEmail: f.okEmail, hello: f.hello, subject: f.subject,
+  const msgs = { gmail: f.gmail, gmailTo: f.gmailTo, sending: f.sending, okSent: f.okSent, errSend: f.errSend, errName: f.errName, errEmail: f.errEmail, errPos: f.errPos, errWhy: f.errWhy, errSummary: f.errSummary, okWa: f.okWa, okEmail: f.okEmail, hello: f.hello, subject: f.subject,
     lName: f.name, lEmail: f.email, lPhone: f.phone, lCountry: f.country, lLangs: f.langs, lPos: f.positions, lWhy: f.why, lLink: f.link.replace(/ \(.*\)$/, '') };
   const pos = c.positions.map(x => `<label class="radio"><input type="checkbox" name="positions" value="${esc(x.t)}"><span>${esc(x.t)}</span></label>`).join('');
   return `<div class="form-card" id="${id}">
