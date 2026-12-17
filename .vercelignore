@@ -1,4 +1,9 @@
-scripts
+.vercel
+.env*
 README.md
+docs
+supabase
+scripts/admin
+scripts/make_og.py
 *.ps1
 node_modules

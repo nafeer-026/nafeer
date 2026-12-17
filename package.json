@@ -1,0 +1,17 @@
+{
+  "name": "nafeer-digital-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NAFEER DIGITAL bilingual website (static, generated) + admin system (Vercel serverless API, Supabase).",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "build": "node scripts/build_site.js",
+    "build:local": "node scripts/build_site.js --local",
+    "qa": "node scripts/qa.js",
+    "serve": "node scripts/serve.js 4173",
+    "admin:import": "node scripts/admin/import-content.js",
+    "admin:super": "node scripts/admin/create-super-admin.js",
+    "test:admin": "node scripts/admin/test.js"
+  },
+  "dependencies": {}
+}
