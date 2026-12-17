@@ -18,7 +18,7 @@ const CAREERS = require('./site/careers');
 const ROOT = path.resolve(__dirname, '..');
 const BASE = 'https://nafeerdigital.com';
 const WA = '601170066150';
-const VERSION = '5.6.0';
+const VERSION = '5.7.0';
 const BUILD_DATE = '2026-12-15';
 const GSC = 'pHGw0vupvAE1qp4qhLAsADMRdPb1nyMQPj-5F0iyhZA';
 const LANGS = ['en', 'ar'];
@@ -375,11 +375,11 @@ const C = {
   en: {
     homeTitle: 'NAFEER DIGITAL | Bilingual Digital Marketing Agency, Malaysia',
     homeDesc: 'Malaysia-based digital marketing agency serving businesses worldwide in English and Arabic: websites, SEO, content, social media, paid campaigns and B2B leads.',
-    v5Label: 'Digital agency',
-    v5Title: ['Digital growth,', 'built to last.'],
-    v5Lead: 'Marketing, automation and websites for growing businesses, in Arabic and English.',
-    v5Cta: 'Free Consultation on WhatsApp', v5Link: 'Our Services',
-    v5Band: [['Digital Marketing', 'Social media, ads and content'], ['Automation', 'Smart workflows that save time'], ['Web Development', 'Fast, modern websites'], ['Arabic & English', 'Bilingual by default']],
+    v5Label: 'NAFEER DIGITAL · Digital agency', v5Where: 'Malaysia · Working worldwide',
+    v5Title: ['Grow your business online,', 'in Arabic and English.'],
+    v5Lead: 'We help growing businesses win more customers with digital marketing, automation and fast websites.',
+    v5Cta: 'Free consultation on WhatsApp', v5Link: 'See our services', v5Note: 'Free, with no commitment.',
+    v5Band: [['Digital Marketing', 'Social media, ads and content'], ['SEO', 'Be found on Google'], ['Automation', 'Workflows that save time'], ['Web Development', 'Fast, modern websites']],
     heroEyebrow: 'Digital marketing agency · Malaysia · Worldwide',
     heroTitle: ['Websites, search and campaigns that turn ', 'attention into enquiries', '.'],
     heroLead: 'NAFEER DIGITAL is a bilingual digital marketing agency based in Malaysia. We design websites, improve search visibility and run focused campaigns for businesses worldwide, in English and Arabic, so the right customers can find you, trust you and start a conversation.',
@@ -439,11 +439,11 @@ const C = {
   ar: {
     homeTitle: 'نفير الرقمي | وكالة تسويق رقمي ثنائية اللغة في ماليزيا',
     homeDesc: 'وكالة تسويق رقمي مقرها ماليزيا تخدم الأنشطة حول العالم بالعربية والإنجليزية: تصميم المواقع، وتحسين البحث، والمحتوى، والحملات المدفوعة، وتوليد العملاء.',
-    v5Label: 'وكالة رقمية',
-    v5Title: ['نموّ رقمي', 'يدوم معك.'],
-    v5Lead: 'تسويق، وأتمتة، ومواقع إلكترونية للأعمال الطموحة، بالعربية والإنجليزية.',
-    v5Cta: 'استشارة مجانية عبر واتساب', v5Link: 'خدماتنا',
-    v5Band: [['التسويق الرقمي', 'تواصل اجتماعي وإعلانات ومحتوى'], ['الأتمتة', 'أنظمة ذكية توفّر وقتك'], ['تطوير المواقع', 'مواقع سريعة وعصرية'], ['بالعربية والإنجليزية', 'بلغتين من البداية']],
+    v5Label: 'نفير الرقمي · وكالة رقمية', v5Where: 'ماليزيا · نعمل حول العالم',
+    v5Title: ['نُنمّي عملك رقمياً،', 'بالعربية والإنجليزية.'],
+    v5Lead: 'نساعد الأعمال الطموحة على كسب عملاء أكثر عبر التسويق الرقمي والأتمتة والمواقع السريعة.',
+    v5Cta: 'استشارة مجانية عبر واتساب', v5Link: 'تعرّف على خدماتنا', v5Note: 'مجانية وبدون أي التزام.',
+    v5Band: [['التسويق الرقمي', 'تواصل اجتماعي وإعلانات ومحتوى'], ['تحسين محركات البحث', 'الظهور في نتائج Google'], ['الأتمتة', 'أنظمة توفّر وقتك'], ['تطوير المواقع', 'مواقع سريعة وعصرية']],
     heroEyebrow: 'وكالة تسويق رقمي · ماليزيا · حول العالم',
     heroTitle: ['مواقع وبحث وحملات تحوّل ', 'الاهتمام إلى استفسارات', '.'],
     heroLead: 'نفير الرقمي وكالة تسويق رقمي ثنائية اللغة مقرها ماليزيا. نصمم المواقع، ونحسّن الظهور في محركات البحث، وننفذ حملات مركّزة للأنشطة التجارية حول العالم، بالعربية والإنجليزية، ليجدك العملاء المناسبون ويثقوا بك ويبدأوا الحديث معك.',
@@ -506,27 +506,26 @@ const C = {
 function buildHome(l) {
   const t = T[l]; const c = C[l];
   const p = { l, path: url.home(l), altPath: url.home(other(l)), title: c.homeTitle, description: c.homeDesc, bodyClass: 'home', gsc: l === 'en',
-    preloadImage: { src: '/assets/images/brand/nafeer-emblem.webp' },
     schema: [faqSchema(c.faqs, abs(url.home(l)))] };
   const featured = ['website-design-development', 'seo', 'content-marketing', 'social-media-marketing', 'google-ads', 'b2b-lead-generation'].map(svc);
   const latest = articlesMeta.slice(0, 3);
   const main = `
-<section class="hero hero-v5" aria-labelledby="hero-title">
-  <div class="hv-main">
-    <div class="container hv-grid">
-      <div class="hv-copy">
-        <p class="hv-label">${esc(c.v5Label)}</p>
-        <h1 id="hero-title">${esc(c.v5Title[0])}<span>${esc(c.v5Title[1])}</span></h1>
-        <p class="hv-lead">${esc(c.v5Lead)}</p>
-        <div class="hv-actions">
-          <a class="hv-btn" href="${waLink(t.waDefault)}" target="_blank" rel="noopener" data-wa>${esc(c.v5Cta)}</a>
-          <a class="hv-link" href="${url.services(l)}">${esc(c.v5Link)}</a>
+<section class="hero hero-ed" aria-labelledby="hero-title">
+  <div class="container">
+    <div class="he-meta"><span>${esc(c.v5Label)}</span><span>${esc(c.v5Where)}</span></div>
+    <h1 id="hero-title"><span class="he-line"><span>${esc(c.v5Title[0])}</span></span><span class="he-line he-accent"><span>${esc(c.v5Title[1])}</span></span></h1>
+    <div class="he-grid">
+      <div class="he-copy">
+        <p class="he-lead">${esc(c.v5Lead)}</p>
+        <div class="he-actions">
+          <a class="he-btn" href="${waLink(t.waDefault)}" target="_blank" rel="noopener" data-wa>${esc(c.v5Cta)}</a>
+          <a class="he-link" href="${url.services(l)}">${esc(c.v5Link)}</a>
         </div>
+        <p class="he-note">${esc(c.v5Note)}</p>
       </div>
-      <div class="hv-seal" aria-hidden="true"><img src="/assets/images/brand/nafeer-emblem.webp" alt="" width="256" height="256" fetchpriority="high" decoding="async"></div>
+      <ol class="he-index">${c.v5Band.map((x, i) => `<li><small>0${i + 1}</small><strong>${esc(x[0])}</strong><span>${esc(x[1])}</span></li>`).join('')}</ol>
     </div>
   </div>
-  <div class="hv-band"><div class="container"><ol>${c.v5Band.map((x, i) => `<li><small>0${i + 1}</small>${esc(x[0])}<p>${esc(x[1])}</p></li>`).join('')}</ol></div></div>
 </section>
 
 <section class="section section-services" id="services" aria-labelledby="services-title">
