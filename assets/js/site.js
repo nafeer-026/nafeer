@@ -216,22 +216,16 @@
       var method = (form.querySelector('input[name="method"]:checked') || {}).value || 'whatsapp';
       if (method === 'email') {
         var subj = msgs.subject + ' — ' + val('name');
-        var post = document.createElement('form');
-        post.method = 'POST';
-        post.action = 'https://formsubmit.co/' + email;
-        post.style.display = 'none';
-        var back = window.location.origin + window.location.pathname + '?sent=1#apply';
-        var data = {
-          _subject: subj, _template: 'table', _captcha: 'false', _next: back, _replyto: val('email'),
-          name: val('name'), email: val('email'), whatsapp: val('phone'), country: val('country'),
-          languages: langs.join(', '), positions: pos.join(', '), link: val('link'), why: val('why')
-        };
-        Object.keys(data).forEach(function (k) {
-          var inp = document.createElement('input'); inp.type = 'hidden'; inp.name = k; inp.value = data[k]; post.appendChild(inp);
-        });
-        document.body.appendChild(post);
-        showStatus('success', msgs.sending || '');
-        post.submit();
+        var gm = 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(email) + '&su=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(text);
+        var gw = window.open(gm, '_blank');
+        if (gw) { try { gw.opener = null; } catch (err) { /* ignore */ } }
+        showStatus('success', msgs.okEmail);
+        var p = document.createElement('p');
+        if (!gw) { var a1 = document.createElement('a'); a1.href = gm; a1.target = '_blank'; a1.rel = 'noopener'; a1.textContent = msgs.gmail; p.appendChild(a1); p.appendChild(document.createTextNode(' · ')); }
+        p.appendChild(document.createTextNode((msgs.gmailTo || '') + ' '));
+        var m = document.createElement('a'); m.href = 'mailto:' + email + '?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(text); m.textContent = email; m.dir = 'ltr';
+        p.appendChild(m);
+        statusEl.appendChild(p);
       } else {
         var href = 'https://wa.me/' + waNumber + '?text=' + encodeURIComponent(text);
         var win = window.open(href, '_blank');
