@@ -13,6 +13,7 @@ const work = require('./site/work');
 const articlesMeta = require('./site/articles_meta');
 const articleText = { en: require('./site/articles_en'), ar: require('./site/articles_ar') };
 const { icon, whatsapp } = require('./site/icons');
+const CAREERS = require('./site/careers');
 
 const ROOT = path.resolve(__dirname, '..');
 const BASE = 'https://nafeerdigital.com';
@@ -40,7 +41,8 @@ const url = {
   article: (l, s) => `/${l}/blog/${s}/`,
   work: l => `/${l}/work/`,
   project: (l, s) => `/${l}/work/${s}/`,
-  contact: l => `/${l}/contact/`
+  contact: l => `/${l}/contact/`,
+  careers: l => `/${l}/careers/`
 };
 const abs = p => BASE + p;
 
@@ -176,6 +178,7 @@ function header(p) {
     { href: url.work(p.l), label: n.work, key: 'work' },
     { href: `${homeHref}#process`, label: n.process, key: 'process' },
     { href: url.blog(p.l), label: n.blog, key: 'blog' },
+    { href: url.careers(p.l), label: CAREERS[p.l].nav, key: 'careers' },
     { href: url.contact(p.l), label: n.contact, key: 'contact' }
   ];
   const navItems = links.map(x => `<li><a href="${x.href}"${p.section === x.key ? ' aria-current="page"' : ''}>${x.label}</a></li>`).join('');
@@ -225,7 +228,7 @@ function footer(p) {
   const topServices = ['website-design-development', 'seo', 'content-marketing', 'social-media-marketing', 'google-ads', 'b2b-lead-generation'];
   const svcLinks = topServices.map(s => `<li><a href="${url.service(p.l, s)}">${esc(svc(s)[p.l].name)}</a></li>`).join('') + `<li><a href="${url.services(p.l)}">${t.allServices}</a></li>`;
   const company = [
-    [url.work(p.l), t.nav.work], [url.blog(p.l), t.nav.blog], [`${url.home(p.l)}#why`, t.nav.about], [`${url.home(p.l)}#process`, t.nav.process], [url.contact(p.l), t.nav.contact]
+    [url.work(p.l), t.nav.work], [url.blog(p.l), t.nav.blog], [`${url.home(p.l)}#why`, t.nav.about], [`${url.home(p.l)}#process`, t.nav.process], [url.careers(p.l), CAREERS[p.l].nav], [url.contact(p.l), t.nav.contact]
   ].map(([h, x]) => `<li><a href="${h}">${x}</a></li>`).join('');
   return `${p.noBand ? '' : ctaBand(p, p.band || {})}
 <footer class="site-footer">
@@ -910,6 +913,106 @@ function buildProject(w, i, l) {
   return page(p, main);
 }
 
+/* ---------------- CAREERS ---------------- */
+function applyForm(l) {
+  const c = CAREERS[l]; const f = c.f; const id = 'apply';
+  const req = `<span class="req" aria-hidden="true">*</span><span class="visually-hidden"> (${f.required})</span>`;
+  const msgs = { errName: f.errName, errEmail: f.errEmail, errPos: f.errPos, errWhy: f.errWhy, errSummary: f.errSummary, okWa: f.okWa, okEmail: f.okEmail, hello: f.hello, subject: f.subject,
+    lName: f.name, lEmail: f.email, lPhone: f.phone, lCountry: f.country, lLangs: f.langs, lPos: f.positions, lWhy: f.why, lLink: f.link.replace(/ \(.*\)$/, '') };
+  const pos = c.positions.map(x => `<label class="radio"><input type="checkbox" name="positions" value="${esc(x.t)}"><span>${esc(x.t)}</span></label>`).join('');
+  return `<div class="form-card" id="${id}">
+  <h2 class="form-title">${esc(c.formTitle)}</h2>
+  <p class="form-intro">${esc(c.formIntro)}</p>
+  <noscript><p class="form-status is-error">${esc(f.noscript)}</p></noscript>
+  <form class="enquiry-form apply-form" novalidate data-apply data-wa-number="${WA}" data-email="nafeerdigital@gmail.com" data-msgs="${esc(JSON.stringify(msgs))}">
+    <div class="form-status" role="alert" aria-live="assertive" data-form-status hidden></div>
+    <div class="field-row">
+      <div class="field"><label for="${id}-name">${f.name}${req}</label><input id="${id}-name" name="name" type="text" autocomplete="name" required><p class="field-error" data-error-for="name"></p></div>
+      <div class="field"><label for="${id}-email">${f.email}${req}</label><input id="${id}-email" name="email" type="email" autocomplete="email" inputmode="email" dir="ltr" required><p class="field-error" data-error-for="email"></p></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label for="${id}-phone">${f.phone}</label><input id="${id}-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" dir="ltr"></div>
+      <div class="field"><label for="${id}-country">${f.country}</label><input id="${id}-country" name="country" type="text" autocomplete="country-name"></div>
+    </div>
+    <fieldset class="field method"><legend>${f.langs}</legend>
+      <label class="radio"><input type="radio" name="langs" value="${esc(f.lAr)}"><span>${f.lAr}</span></label>
+      <label class="radio"><input type="radio" name="langs" value="${esc(f.lEn)}"><span>${f.lEn}</span></label>
+      <label class="radio"><input type="radio" name="langs" value="${esc(f.lBoth)}" checked><span>${f.lBoth}</span></label>
+    </fieldset>
+    <fieldset class="field method positions-field"><legend>${f.positions}${req}</legend><p class="field-hint">${f.positionsHint}</p><div class="pos-grid">${pos}</div><p class="field-error" data-error-for="positions"></p></fieldset>
+    <div class="field"><label for="${id}-why">${f.why}${req}</label><textarea id="${id}-why" name="why" rows="4" required></textarea><p class="field-hint">${f.whyHint}</p><p class="field-error" data-error-for="why"></p></div>
+    <div class="field"><label for="${id}-link">${f.link}</label><input id="${id}-link" name="link" type="url" inputmode="url" dir="ltr" placeholder="https://"></div>
+    <fieldset class="field method"><legend>${f.method}</legend>
+      <label class="radio"><input type="radio" name="method" value="whatsapp" checked><span>${whatsapp('icon icon-sm')}${f.viaWa}</span></label>
+      <label class="radio"><input type="radio" name="method" value="email"><span>${icon('mail', 'icon icon-sm')}${f.viaEmail}</span></label>
+    </fieldset>
+    <button class="btn btn-primary btn-lg btn-block" type="submit">${f.submit}${arrow()}</button>
+  </form>
+</div>`;
+}
+
+function buildCareers(l) {
+  const t = T[l]; const c = CAREERS[l];
+  const crumbs = [{ name: t.home, href: url.home(l) }, { name: c.nav, href: url.careers(l) }];
+  const p = { l, path: url.careers(l), altPath: url.careers(other(l)), title: c.metaTitle, description: c.metaDesc, crumbs, section: 'careers', bodyClass: 'careers', wa: c.waText, noBand: true, schema: [faqSchema(c.faqs, abs(url.careers(l)))] };
+  const checks = list => `<ul class="check-list">${list.map(x => `<li>${icon('check', 'icon icon-sm')}<span>${esc(x)}</span></li>`).join('')}</ul>`;
+  const main = `
+<section class="page-hero">
+  <div class="container">
+    ${crumbsHtml(p)}
+    <p class="eyebrow eyebrow-light">${esc(c.eyebrow)}</p>
+    <h1>${esc(c.h1)}</h1>
+    <p class="page-lead">${esc(c.lead)}</p>
+    <div class="hero-actions"><a class="btn btn-primary btn-lg" href="#apply">${esc(c.apply)}${arrow()}</a><a class="btn btn-ghost-light btn-lg" href="${waLink(c.waText)}" target="_blank" rel="noopener" data-wa>${whatsapp()}<span>${esc(c.askWa)}</span></a></div>
+  </div>
+</section>
+<section class="section">
+  <div class="container">
+    <div class="grid grid-4">${c.facts.map(x => `<article class="benefit reveal">${icon(x.i, 'icon icon-check')}<h3>${esc(x.t)}</h3><p>${esc(x.d)}</p></article>`).join('')}</div>
+  </div>
+</section>
+<section class="section section-alt" aria-labelledby="pos-title">
+  <div class="container">
+    <div class="section-head reveal"><h2 id="pos-title">${esc(c.posTitle)}</h2><p>${esc(c.posLead)}</p></div>
+    <div class="grid grid-4 positions-grid">${c.positions.map(x => `<article class="card reveal"><span class="card-icon">${icon(x.i)}</span><h3>${esc(x.t)}</h3><p>${esc(x.d)}</p><span class="tag">${esc(c.langTag)}</span></article>`).join('')}</div>
+  </div>
+</section>
+<section class="section">
+  <div class="container case-grid">
+    <div class="case-block reveal"><h2>${esc(c.doTitle)}</h2><p>${esc(c.doLead)}</p>${checks(c.doList)}</div>
+    <div class="case-block reveal"><h2>${esc(c.whoTitle)}</h2><p>${esc(c.whoLead)}</p>${checks(c.whoList)}</div>
+  </div>
+</section>
+<section class="section section-process" aria-labelledby="journey-title">
+  <div class="container">
+    <div class="section-head reveal"><h2 id="journey-title">${esc(c.journeyTitle)}</h2></div>
+    <ol class="process-list">${c.journey.map((s, i) => `<li class="process-step reveal"><span class="step-num">${num(i + 1, l)}</span><h3>${esc(s.t)}</h3><p>${esc(s.d)}</p></li>`).join('')}</ol>
+  </div>
+</section>
+<section class="section" aria-labelledby="get-title">
+  <div class="container">
+    <div class="section-head reveal"><h2 id="get-title">${esc(c.getTitle)}</h2></div>
+    <div class="grid grid-4">${c.get.map(x => `<article class="benefit reveal">${icon('check', 'icon icon-check')}<h3>${esc(x.t)}</h3><p>${esc(x.d)}</p></article>`).join('')}</div>
+  </div>
+</section>
+<section class="section section-alt" aria-labelledby="samples-title">
+  <div class="container">
+    <div class="section-head reveal"><h2 id="samples-title">${esc(c.samplesTitle)}</h2><p>${esc(c.samplesLead)}</p></div>
+    <div class="samples-grid">
+      <figure class="sample sample-wide reveal"><a href="/assets/images/careers/sample-certificate.webp" target="_blank" rel="noopener"><img src="/assets/images/careers/sample-certificate.webp" alt="${esc(c.sampleCertAlt)}" width="1400" height="991" loading="lazy" decoding="async"></a><figcaption>${esc(c.sampleCert)}</figcaption></figure>
+      <figure class="sample sample-tall reveal"><a href="/assets/images/careers/sample-recommendation-letter.webp" target="_blank" rel="noopener"><img src="/assets/images/careers/sample-recommendation-letter.webp" alt="${esc(c.sampleLetterAlt)}" width="991" height="1400" loading="lazy" decoding="async"></a><figcaption>${esc(c.sampleLetter)}</figcaption></figure>
+    </div>
+    <div class="note-card reveal">${icon('shield')}<div><h2>${esc(c.noteTitle)}</h2><p>${esc(c.note)}</p></div></div>
+  </div>
+</section>
+${faqHtml(c.faqs, l, 'faq')}
+<section class="section section-contact">
+  <div class="container narrow">${applyForm(l)}</div>
+</section>`;
+  sitemap.push({ en: url.careers('en'), ar: url.careers('ar'), l });
+  return page(p, main);
+}
+
 /* ---------------- CONTACT ---------------- */
 function buildContact(l) {
   const t = T[l]; const c = C[l];
@@ -997,6 +1100,7 @@ for (const l of LANGS) {
   write(`${l}/work/index.html`, buildWorkHub(l));
   work.forEach((w, i) => write(`${l}/work/${w.slug}/index.html`, buildProject(w, i, l)));
   write(`${l}/contact/index.html`, buildContact(l));
+  write(`${l}/careers/index.html`, buildCareers(l));
 }
 write('404.html', build404());
 write('sitemap.xml', buildSitemap());
@@ -1007,4 +1111,4 @@ Disallow: /scripts/
 
 Sitemap: ${BASE}/sitemap.xml
 `);
-console.log(`Built ${LANGS.length * (3 + services.length + articlesMeta.length + work.length + 2)} pages, 404, sitemap (${sitemap.length * 2 - 0} entries).`);
+console.log(`Built ${LANGS.length * (3 + services.length + articlesMeta.length + work.length + 3)} pages, 404, sitemap (${sitemap.length * 2 - 0} entries).`);
