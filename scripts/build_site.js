@@ -1075,6 +1075,8 @@ function buildSite(content, { collect = false } = {}) {
 User-agent: *
 Allow: /
 Disallow: /scripts/
+Disallow: /admin/
+Disallow: /api/
 
 Sitemap: ${BASE}/sitemap.xml
 `);

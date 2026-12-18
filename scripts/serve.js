@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Local preview server that mimics the Vercel config (cleanUrls, trailingSlash, redirects, 404) and serves the
- * admin API from /api (needs SUPABASE_URL, SUPABASE_SERVICE_KEY, SESSION_SECRET; set ADMIN_INSECURE_COOKIES=1 for http).
+ * admin API from /api (needs SUPABASE_URL, SUPABASE_SERVICE_KEY; SESSION_SECRET optional, derived when unset; set ADMIN_INSECURE_COOKIES=1 for http).
  * Usage: node scripts/serve.js [port]
  */
 const http = require('http');

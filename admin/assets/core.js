@@ -320,6 +320,8 @@
       h('a', { class: 'user-chip', href: '/admin/account/', title: me.user.email }, h('span', { class: 'avatar' }, initials), h('span', { class: 'name' }, me.user.full_name || me.user.email)),
       h('button', { type: 'button', class: 'btn btn-sm', onclick: function () { A.api('POST', '/api/auth/logout', {}).finally(function () { location.href = '/admin/'; }); } }, 'Sign out'));
     side.addEventListener('click', function (e) { if (e.target.closest('a') && window.innerWidth < 860) side.classList.remove('open'); });
+    document.addEventListener('click', function (e) { if (side.classList.contains('open') && !side.contains(e.target) && !e.target.closest('.menu-btn')) side.classList.remove('open'); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') side.classList.remove('open'); });
     var app = document.getElementById('app'); A.clear(app); app.className = '';
     app.appendChild(h('div', { class: 'shell' }, side, h('div', { class: 'main' }, top, content)));
     return content;

@@ -27,6 +27,25 @@ async function trigger(reason, userId) {
   return { job, status, detail };
 }
 
+/**
+ * Who may call the cron route:
+ *  - "Authorization: Bearer <CRON_SECRET>" (CRON_SECRET from env, or derived from the service key when unset);
+ *  - ONLY when CRON_SECRET is not set in the environment: Vercel's own cron request markers (x-vercel-cron header or
+ *    user-agent vercel-cron/1.0). Vercel sends the Bearer header only when CRON_SECRET is set, and these markers can be
+ *    spoofed, which is why the job is idempotent and harmless (see the route).
+ * Returns 'secret' | 'vercel-cron' | null.
+ */
+function cronAuth(req) {
+  const got = String(req.headers.authorization || '');
+  const expected = config.cronSecret ? `Bearer ${config.cronSecret}` : '';
+  if (expected && got.length === expected.length && crypto.timingSafeEqual(Buffer.from(got), Buffer.from(expected))) return 'secret';
+  if (!config.cronSecretFromEnv) {
+    const ua = String(req.headers['user-agent'] || '');
+    if (req.headers['x-vercel-cron'] !== undefined || /^vercel-cron\//i.test(ua)) return 'vercel-cron';
+  }
+  return null;
+}
+
 module.exports = (api) => {
   api.get('/api/admin/publish', { auth: true, perm: PUBLISH_PERMS.concat(['dashboard.view']) }, async () => {
     const jobs = await db.select('publish_jobs', { select: 'id,reason,status,detail,created_at,finished_at,admin_users(email,full_name)', order: 'created_at.desc', limit: 20 });
@@ -35,7 +54,7 @@ module.exports = (api) => {
     const [entries, blocks, settings, pendingE, pendingB] = await Promise.all([
       db.count('entries', { updated_at: `gt.${since}` }),
       db.count('content_blocks', { updated_at: `gt.${since}` }),
-      db.count('site_settings', { updated_at: `gt.${since}` }),
+      db.count('site_settings', { select: 'key', updated_at: `gt.${since}` }),
       db.count('entries', { pending: 'not.is.null' }),
       db.count('content_blocks', { pending: 'not.is.null' })
     ]);
@@ -54,17 +73,22 @@ module.exports = (api) => {
   });
 
   // Vercel Cron (vercel.json "crons"): publish scheduled entries whose time has come.
+  // Idempotent and harmless: it only ever triggers a site rebuild (never changes content), only when an entry's
+  // publish_at has passed since the last successful publish, never twice within 15 minutes, and at most 6 times a day.
   api.get('/api/cron/scheduled', {}, async ({ req }) => {
-    const auth = String(req.headers.authorization || '');
-    const expected = `Bearer ${config.cronSecret}`;
-    if (!config.cronSecret || auth.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(auth), Buffer.from(expected))) fail(401, 'Unauthorized.');
+    const via = cronAuth(req);
+    if (!via) fail(401, 'Unauthorized.');
     const lastOk = await db.select('publish_jobs', { status: 'eq.triggered', select: 'created_at', order: 'created_at.desc', limit: 1 }, { single: true });
     const since = lastOk ? lastOk.created_at : '1970-01-01T00:00:00Z';
     const now = new Date().toISOString();
     const due = await db.select('entries', { status: 'eq.scheduled', and: `(publish_at.lte.${now},publish_at.gt.${since})`, select: 'id,slug,kind' });
     if (!due.length) return { ok: true, due: 0 };
+    const recent = await db.count('publish_jobs', { status: 'in.(queued,triggered)', created_at: `gte.${new Date(Date.now() - 15 * 60000).toISOString()}` });
+    if (recent) return { ok: true, due: due.length, status: 'already_publishing' };
+    await limit('cron_publish', 'site', 6, 86400, 'Scheduled publishing already ran several times today.');
     const r = await trigger(`Scheduled: ${due.map(d => d.slug).join(', ').slice(0, 180)}`, null);
-    await audit(req, null, 'site.publish_scheduled', { type: 'publish_job', id: r.job.id }, { entries: due.map(d => d.id), status: r.status });
+    await audit(req, null, 'site.publish_scheduled', { type: 'publish_job', id: r.job.id }, { entries: due.map(d => d.id), status: r.status, via });
     return { ok: true, due: due.length, status: r.status };
   });
 };
+module.exports.cronAuth = cronAuth;

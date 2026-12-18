@@ -11,7 +11,10 @@
     "serve": "node scripts/serve.js 4173",
     "admin:import": "node scripts/admin/import-content.js",
     "admin:super": "node scripts/admin/create-super-admin.js",
-    "test:admin": "node scripts/admin/test.js"
+    "test:admin": "node scripts/admin/test.js",
+    "test:admin:live": "ADMIN_TEST_LIVE=1 node scripts/admin/test.js",
+    "admin:shells": "node scripts/admin/build-shells.js",
+    "admin:backup": "bash scripts/admin/backup.sh"
   },
   "dependencies": {}
 }

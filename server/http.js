@@ -18,6 +18,7 @@ const SECURITY_HEADERS = {
 function send(res, status, body, headers) {
   if (res.headersSent) return;
   const h = Object.assign({}, SECURITY_HEADERS, headers || {});
+  if (res.getHeader('Cache-Control') && !(headers && headers['Cache-Control'])) delete h['Cache-Control']; // a route set its own cache policy
   if (body === undefined || body === null) { res.writeHead(status, h); return res.end(); }
   if (Buffer.isBuffer(body) || typeof body === 'string') {
     if (!h['Content-Type']) h['Content-Type'] = 'text/plain; charset=utf-8';

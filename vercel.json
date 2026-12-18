@@ -1,11 +1,51 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "buildCommand": "node scripts/build_site.js",
+  "buildCommand": "node scripts/build_site.js && node scripts/admin/build-shells.js",
   "outputDirectory": ".",
   "cleanUrls": true,
   "trailingSlash": true,
   "redirects": [
+    {
+      "source": "/admin/portfolio",
+      "destination": "/admin/projects/",
+      "permanent": false
+    },
+    {
+      "source": "/admin/portfolio/",
+      "destination": "/admin/projects/",
+      "permanent": false
+    },
+    {
+      "source": "/admin/blog",
+      "destination": "/admin/articles/",
+      "permanent": false
+    },
+    {
+      "source": "/admin/blog/",
+      "destination": "/admin/articles/",
+      "permanent": false
+    },
+    {
+      "source": "/admin/logs",
+      "destination": "/admin/activity/",
+      "permanent": false
+    },
+    {
+      "source": "/admin/logs/",
+      "destination": "/admin/activity/",
+      "permanent": false
+    },
+    {
+      "source": "/admin/login",
+      "destination": "/admin/",
+      "permanent": false
+    },
+    {
+      "source": "/admin/login/",
+      "destination": "/admin/",
+      "permanent": false
+    },
     {
       "source": "/en",
       "destination": "/",
