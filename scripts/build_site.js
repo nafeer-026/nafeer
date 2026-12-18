@@ -1,28 +1,48 @@
 #!/usr/bin/env node
 /**
  * NAFEER DIGITAL static site generator.
- * Builds every public page (EN + AR), sitemap.xml and robots.txt from the
- * data in scripts/site/. Run: node scripts/build_site.js
+ * Builds every public page (EN + AR), sitemap.xml and robots.txt.
+ *
+ * Content source:
+ *   - SUPABASE_URL (+ SUPABASE_SERVICE_KEY) set  -> published content from the CMS (Supabase)
+ *   - otherwise, or with --local                  -> the files in scripts/site/
+ * Unchanged CMS content produces byte-identical HTML to the local files.
+ * Run: node scripts/build_site.js [--local]
  */
 const fs = require('fs');
 const path = require('path');
-
-const T = require('./site/i18n');
-const services = require('./site/services');
-const work = require('./site/work');
-const articlesMeta = require('./site/articles_meta');
-const articleText = { en: require('./site/articles_en'), ar: require('./site/articles_ar') };
+const source = require('./site/source');
 const { icon, whatsapp } = require('./site/icons');
-const CAREERS = require('./site/careers');
 
 const ROOT = path.resolve(__dirname, '..');
 const BASE = 'https://nafeerdigital.com';
-const WA = '601170066150';
 const VERSION = '5.7.2';
+const CAREERS_JS_VERSION = '1.0.0'; // careers application form (assets/js/careers.js)
 const BUILD_DATE = '2026-12-15';
-const GSC = 'pHGw0vupvAE1qp4qhLAsADMRdPb1nyMQPj-5F0iyhZA';
 const LANGS = ['en', 'ar'];
-const sitemap = [];
+
+// Content (assigned by setContent before every build)
+let T, services, work, articlesMeta, articleText, CAREERS, C, WA, GSC, CONTENT, ST;
+let sitemap = [];
+let NOINDEX = new Set();
+let OUT = null; // when set, write() collects files here instead of writing to disk
+function setContent(c) {
+  CONTENT = c; T = c.T; services = c.services; work = c.work; articlesMeta = c.articlesMeta; articleText = c.articleText;
+  CAREERS = c.CAREERS; C = c.C; WA = c.WA; GSC = c.GSC; ST = c.settings;
+  sitemap = []; NOINDEX = new Set();
+}
+/** SEO overrides (canonical, OG, noindex) from the CMS for one page in one language. */
+function withSeo(p, x) {
+  if (!x) return p;
+  if (x.canonical) p.canonicalUrl = x.canonical;
+  if (x.og_title) p.ogTitle = x.og_title;
+  if (x.og_description) p.ogDescription = x.og_description;
+  if (x.og_image) p.ogImageMeta = x.og_image.startsWith('/') ? BASE + x.og_image : x.og_image;
+  if (x.og_image_alt) p.ogImageAlt = x.og_image_alt;
+  if (x.noindex) { p.noindex = true; NOINDEX.add(p.path); }
+  return p;
+}
+const pageSeo = (page, l) => (CONTENT.pageSeo && CONTENT.pageSeo[page] ? CONTENT.pageSeo[page][l] : null);
 
 /* ---------------- helpers ---------------- */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -57,12 +77,19 @@ function readMinutes(html, l) {
 }
 function resolveTokens(html, l) {
   return html
-    .replace(/\{\{s:([a-z0-9-]+)\}\}/g, (_, s) => { if (!svc(s)) throw new Error('bad service token ' + s); return url.service(l, s); })
-    .replace(/\{\{a:([a-z0-9-]+)\}\}/g, (_, s) => { if (!art(s)) throw new Error('bad article token ' + s); return url.article(l, s); })
-    .replace(/\{\{w:([a-z0-9-]+)\}\}/g, (_, s) => { if (!proj(s)) throw new Error('bad work token ' + s); return url.project(l, s); })
+    .replace(/\{\{s:([a-z0-9-]+)\}\}/g, (_, s) => { if (!svc(s)) return badToken('service', s, url.services(l)); return url.service(l, s); })
+    .replace(/\{\{a:([a-z0-9-]+)\}\}/g, (_, s) => { if (!art(s)) return badToken('article', s, url.blog(l)); return url.article(l, s); })
+    .replace(/\{\{w:([a-z0-9-]+)\}\}/g, (_, s) => { if (!proj(s)) return badToken('work', s, url.work(l)); return url.project(l, s); })
     .replace(/\{\{contact\}\}/g, url.contact(l));
 }
+// A link token to an entry that is missing/unpublished: local files must be correct (throw); CMS content falls back to the hub page.
+function badToken(kind, slug, hub) {
+  if (CONTENT.source === 'local') throw new Error(`bad ${kind} token ${slug}`);
+  console.warn(`warning: link to unpublished ${kind} "${slug}" replaced with ${hub}`);
+  return hub;
+}
 function write(rel, html) {
+  if (OUT) { OUT[rel] = html.replace(/\n\s*\n\s*\n/g, '\n\n'); return; }
   const file = path.join(ROOT, rel);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, html.replace(/\n\s*\n\s*\n/g, '\n\n'), 'utf8');
@@ -75,29 +102,46 @@ function picture({ src, src640, alt, w, h, eager = false, cls = '', sizes = '100
   const srcset = src640 ? `srcset="${src640} 640w, ${src} ${w}w" sizes="${sizes}"` : '';
   return `<img class="${cls}" src="${src}" ${srcset} alt="${esc(alt)}" width="${w}" height="${h}" ${loading}>`;
 }
-const blogImg = slug => ({ src: `/assets/images/blog/${slug}.webp`, src640: `/assets/images/blog/${slug}-640.webp`, w: 1200, h: 670 });
+const blogImg = slug => {
+  const a = art(slug);
+  if (a && a.image) return { src: a.image.src, w: a.image.w, h: a.image.h };
+  return { src: `/assets/images/blog/${slug}.webp`, src640: `/assets/images/blog/${slug}-640.webp`, w: 1200, h: 670 };
+};
+const blogShare = slug => { const a = art(slug); if (a && a.image) return a.image.src.startsWith('/') ? BASE + a.image.src : a.image.src; return `${BASE}/assets/images/blog/${slug}.jpg`; };
+
+/** Project images: legacy screenshots by slug, or media-library images chosen in the CMS. */
+function workImg(w, kind) {
+  if (w.images) {
+    const m = w.images[kind] || (kind !== 'mobile' ? w.images.hero : null);
+    if (m) return { src: m.src, w: m.w, h: m.h };
+    if (kind === 'mobile') return { src: null };
+    const og = ST.seo_defaults.og_image_en; return { src: og, w: 1200, h: 630 };
+  }
+  return { src: `/assets/images/work/${w.slug}-${kind}.webp` };
+}
+const absUrl = u => (u && u.startsWith('/') ? BASE + u : u);
 
 /* ---------------- schema ---------------- */
 function orgSchema() {
   return {
     '@type': ['Organization', 'ProfessionalService'],
     '@id': `${BASE}/#organization`,
-    name: 'NAFEER DIGITAL',
-    alternateName: 'نفير الرقمي',
+    name: ST.site.name_en,
+    alternateName: ST.site.name_ar,
     url: `${BASE}/`,
     logo: { '@type': 'ImageObject', '@id': `${BASE}/#logo`, url: `${BASE}/assets/images/brand/nafeer-logo.png`, width: 362, height: 347, caption: 'NAFEER DIGITAL' },
     image: { '@id': `${BASE}/#logo` },
     description: 'Bilingual (English and Arabic) digital marketing agency based in Malaysia offering website design, SEO, content, social media, email, paid campaigns, B2B lead generation, strategy and analytics for businesses worldwide.',
-    email: 'nafeerdigital@gmail.com',
-    telephone: '+60 11-7006 6150',
+    email: ST.contact.email,
+    telephone: ST.contact.phone_display,
     address: { '@type': 'PostalAddress', addressCountry: 'MY' },
     areaServed: 'Worldwide',
     knowsLanguage: ['en', 'ar'],
-    contactPoint: [{ '@type': 'ContactPoint', contactType: 'sales', telephone: '+60 11-7006 6150', email: 'nafeerdigital@gmail.com', url: `https://wa.me/${WA}`, availableLanguage: ['English', 'Arabic'] }]
+    contactPoint: [{ '@type': 'ContactPoint', contactType: 'sales', telephone: ST.contact.phone_display, email: ST.contact.email, url: `https://wa.me/${WA}`, availableLanguage: ['English', 'Arabic'] }]
   };
 }
 function websiteSchema() {
-  return { '@type': 'WebSite', '@id': `${BASE}/#website`, url: `${BASE}/`, name: 'NAFEER DIGITAL', alternateName: 'نفير الرقمي', inLanguage: ['en', 'ar'], publisher: { '@id': `${BASE}/#organization` } };
+  return { '@type': 'WebSite', '@id': `${BASE}/#website`, url: `${BASE}/`, name: ST.site.name_en, alternateName: ST.site.name_ar, inLanguage: ['en', 'ar'], publisher: { '@id': `${BASE}/#organization` } };
 }
 function breadcrumbSchema(items, pageUrl) {
   return {
@@ -112,11 +156,14 @@ function faqSchema(faqs, pageUrl) {
 /* ---------------- layout ---------------- */
 function head(p) {
   const t = T[p.l];
-  const canonical = abs(p.path);
+  const canonical = p.canonicalUrl || abs(p.path);
   const alt = p.altPath ? abs(p.altPath) : null;
   const enUrl = p.l === 'en' ? canonical : alt;
   const arUrl = p.l === 'ar' ? canonical : alt;
-  const ogImg = p.ogImage || `${BASE}/assets/images/brand/og-${p.l}.jpg`;
+  const defOg = ST.seo_defaults['og_image_' + p.l] || `/assets/images/brand/og-${p.l}.jpg`;
+  const ogImg = p.ogImageMeta || p.ogImage || (defOg.startsWith('/') ? BASE + defOg : defOg);
+  const ogDesc = p.ogDescription || p.description;
+  const an = ST.analytics || {};
   const graph = [orgSchema(), websiteSchema(), {
     '@type': p.webPageType || 'WebPage', '@id': `${canonical}#webpage`, url: canonical, name: p.title, description: p.description,
     inLanguage: p.l, isPartOf: { '@id': `${BASE}/#website` }, about: { '@id': `${BASE}/#organization` },
@@ -140,23 +187,23 @@ ${enUrl && arUrl ? `<link rel="alternate" hreflang="en" href="${enUrl}">
 <link rel="alternate" hreflang="ar" href="${arUrl}">
 <link rel="alternate" hreflang="x-default" href="${enUrl}">` : ''}
 <meta property="og:type" content="${p.ogType || 'website'}">
-<meta property="og:site_name" content="NAFEER DIGITAL">
+<meta property="og:site_name" content="${esc(ST.site.name_en)}">
 <meta property="og:locale" content="${t.locale}">
 <meta property="og:locale:alternate" content="${t.altLocale}">
 <meta property="og:url" content="${canonical}">
 <meta property="og:title" content="${esc(p.ogTitle || p.title)}">
-<meta property="og:description" content="${esc(p.description)}">
+<meta property="og:description" content="${esc(ogDesc)}">
 <meta property="og:image" content="${ogImg}">
 <meta property="og:image:alt" content="${esc(p.ogImageAlt || t.brand)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(p.ogTitle || p.title)}">
-<meta name="twitter:description" content="${esc(p.description)}">
+<meta name="twitter:description" content="${esc(ogDesc)}">
 <meta name="twitter:image" content="${ogImg}">
 ${p.article ? `<meta property="article:published_time" content="${p.article.published}">
 <meta property="article:modified_time" content="${p.article.modified}">
 <meta property="article:section" content="${esc(p.article.section)}">` : ''}
-<meta name="theme-color" content="#32131B">
-<link rel="icon" href="/assets/images/favicon.ico" sizes="any">
+<meta name="theme-color" content="${esc(ST.site.theme_color || '#32131B')}">
+<link rel="icon" href="${esc(ST.site.favicon || '/assets/images/favicon.ico')}" sizes="any">
 <link rel="icon" type="image/png" sizes="48x48" href="/assets/images/favicon-48x48.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/assets/images/favicon-192x192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/images/apple-touch-icon.png">
@@ -164,7 +211,7 @@ ${p.article ? `<meta property="article:published_time" content="${p.article.publ
 <link rel="preload" href="${fontPreload}" as="font" type="font/woff2" crossorigin>
 ${p.preloadImage ? `<link rel="preload" as="image" href="${p.preloadImage.src}"${p.preloadImage.srcset ? ` imagesrcset="${p.preloadImage.srcset}" imagesizes="${p.preloadImage.sizes}"` : ''} fetchpriority="high">` : ''}
 <link rel="stylesheet" href="/assets/css/site.css?v=${VERSION}">
-<script src="/assets/js/site.js?v=${VERSION}" defer></script>
+<script src="/assets/js/site.js?v=${VERSION}" defer></script>${p.extraScript ? `\n<script src="${p.extraScript}" defer></script>` : ''}${an.vercel_web_analytics ? '\n<script src="/_vercel/insights/script.js" defer></script>' : ''}
 <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph })}</script>
 </head>`;
 }
@@ -185,12 +232,15 @@ function header(p) {
   const switcher = p.altPath
     ? `<a class="lang-switch" href="${p.altPath}" hreflang="${other(p.l)}" lang="${other(p.l)}" aria-label="${esc(t.otherLangLabel)}">${icon('lang')}<span>${t.otherLangName}</span></a>`
     : '';
-  return `<body class="page-${p.bodyClass || 'default'}">
-<a class="skip-link" href="#main">${t.skip}</a>
+  const an = ST.analytics || {}; const ann = ST.announcement || {};
+  const annText = ann.enabled ? ann['text_' + p.l] : ''; const annLink = ann.enabled ? ann['link_' + p.l] : '';
+  const annBar = annText ? `\n<div class="announce-bar" role="note"><div class="container">${annLink ? `<a href="${esc(annLink)}">${esc(annText)}</a>` : esc(annText)}</div></div>` : '';
+  return `<body class="page-${p.bodyClass || 'default'}"${an.ga4_measurement_id ? ` data-ga4="${esc(an.ga4_measurement_id)}"` : ''}>
+<a class="skip-link" href="#main">${t.skip}</a>${annBar}
 <header class="site-header" data-header>
   <div class="container header-inner">
     <a class="brand" href="${homeHref}" aria-label="${esc(t.brand)} — ${esc(t.home)}">
-      <img class="brand-mark" src="/assets/images/brand/nafeer-emblem.webp" alt="" width="44" height="44">
+      <img class="brand-mark" src="${esc(ST.site.emblem || '/assets/images/brand/nafeer-emblem.webp')}" alt="" width="44" height="44">
       <span class="brand-word"><span class="brand-name">${t.brandShort}</span><span class="brand-sub">${t.brandSub}</span></span>
     </a>
     <nav class="site-nav" id="site-nav" aria-label="${esc(t.mainNav)}" data-nav>
@@ -225,7 +275,7 @@ function ctaBand(p, opts = {}) {
 
 function footer(p) {
   const t = T[p.l];
-  const topServices = ['website-design-development', 'seo', 'content-marketing', 'social-media-marketing', 'google-ads', 'b2b-lead-generation'];
+  const topServices = ST.footer.services;
   const svcLinks = topServices.map(s => `<li><a href="${url.service(p.l, s)}">${esc(svc(s)[p.l].name)}</a></li>`).join('') + `<li><a href="${url.services(p.l)}">${t.allServices}</a></li>`;
   const company = [
     [url.work(p.l), t.nav.work], [url.blog(p.l), t.nav.blog], [`${url.home(p.l)}#why`, t.nav.about], [`${url.home(p.l)}#process`, t.nav.process], [url.careers(p.l), CAREERS[p.l].nav], [url.contact(p.l), t.nav.contact]
@@ -235,9 +285,9 @@ function footer(p) {
   <div class="container footer-grid">
     <div class="footer-brand">
       <a href="${url.home(p.l)}" class="footer-logo" aria-label="${esc(t.brand)}">
-        <img src="/assets/images/brand/nafeer-logo.webp" alt="${p.l === 'ar' ? 'شعار نفير الرقمي' : 'NAFEER DIGITAL logo'}" width="181" height="174" loading="lazy" decoding="async">
+        <img src="${esc(ST.site.logo || '/assets/images/brand/nafeer-logo.webp')}" alt="${p.l === 'ar' ? `شعار ${esc(ST.site.name_ar)}` : `${esc(ST.site.name_en)} logo`}" width="${ST.site.logo_width || 181}" height="${ST.site.logo_height || 174}" loading="lazy" decoding="async">
       </a>
-      <p>${esc(t.footerTagline)}</p>
+      <p>${esc(t.footerTagline)}</p>${socialLinks(p.l)}
     </div>
     <div class="footer-col"><h2>${t.footerServices}</h2><ul>${svcLinks}</ul></div>
     <div class="footer-col"><h2>${t.footerCompany}</h2><ul>${company}</ul></div>
@@ -262,6 +312,12 @@ function footer(p) {
 `;
 }
 
+function socialLinks(l) {
+  const links = ((ST.social && ST.social.links) || []).filter(x => x && x.url && x.label);
+  if (!links.length) return '';
+  return `\n      <ul class="footer-social" aria-label="${l === 'ar' ? 'حساباتنا' : 'Social media'}">${links.map(x => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x['label_' + l] || x.label)}</a></li>`).join('')}</ul>`;
+}
+
 function crumbsHtml(p) {
   const t = T[p.l];
   return `<nav class="breadcrumbs" aria-label="${t.breadcrumb}"><ol>${p.crumbs.map((c, i) => i === p.crumbs.length - 1
@@ -280,6 +336,7 @@ function faqHtml(faqs, l, id = 'faq', title) {
 }
 
 function page(p, main) {
+  if (p.seoX) withSeo(p, p.seoX);
   return `${head(p)}\n${header(p)}\n<main id="main" tabindex="-1">\n${main}\n</main>\n${footer(p)}`;
 }
 
@@ -314,8 +371,8 @@ function workCard(w, l, { eager = false } = {}) {
   const t = T[l];
   return `<article class="card work-card reveal">
   <div class="work-card-media">
-    ${picture({ src: `/assets/images/work/${w.slug}-hero.webp`, alt: d.alt, w: 900, h: w.slug === 'tako-healthcare' ? 400 : w.slug === 'tako-internship' ? 422 : 425, eager, cls: 'work-shot', sizes: '(min-width: 960px) 33vw, 100vw' })}
-    <img class="work-phone" src="/assets/images/work/${w.slug}-mobile.webp" alt="${esc(d.altMobile)}" width="390" height="780" loading="lazy" decoding="async">
+    ${picture({ src: workImg(w, 'hero').src, alt: d.alt, w: workImg(w, 'hero').w || 900, h: workImg(w, 'hero').h || (w.slug === 'tako-healthcare' ? 400 : w.slug === 'tako-internship' ? 422 : 425), eager, cls: 'work-shot', sizes: '(min-width: 960px) 33vw, 100vw' })}
+    ${workImg(w, 'mobile').src ? `<img class="work-phone" src="${workImg(w, 'mobile').src}" alt="${esc(d.altMobile)}" width="${workImg(w, 'mobile').w || 390}" height="${workImg(w, 'mobile').h || 780}" loading="lazy" decoding="async">` : ''}
   </div>
   <div class="work-card-body">
     <p class="tag">${esc(d.category)}</p>
@@ -339,7 +396,7 @@ function enquiryForm(l, { id = 'enquiry', heading = 'h2' } = {}) {
   <${heading} class="form-title">${f.title}</${heading}>
   <p class="form-intro">${f.intro}</p>
   <noscript><p class="form-status is-error">${f.noscript}</p></noscript>
-  <form class="enquiry-form" novalidate data-enquiry data-wa-number="${WA}" data-email="nafeerdigital@gmail.com" data-msgs="${esc(JSON.stringify(msgs))}">
+  <form class="enquiry-form" novalidate data-enquiry data-wa-number="${WA}" data-email="${esc(T[l].email)}" data-msgs="${esc(JSON.stringify(msgs))}">
     <div class="form-status" role="alert" aria-live="assertive" data-form-status hidden></div>
     <div class="field-row">
       <div class="field"><label for="${id}-name">${f.name}${req}</label><input id="${id}-name" name="name" type="text" autocomplete="name" required aria-describedby="${id}-name-err"><p class="field-error" id="${id}-name-err" data-error-for="name"></p></div>
@@ -370,147 +427,16 @@ function contactDirect(l) {
 </ul>`;
 }
 
-/* ---------------- copy for page-level content ---------------- */
-const C = {
-  en: {
-    homeTitle: 'NAFEER DIGITAL | Bilingual Digital Marketing Agency, Malaysia',
-    homeDesc: 'Malaysia-based digital marketing agency serving businesses worldwide in English and Arabic: websites, SEO, content, social media, paid campaigns and B2B leads.',
-    v5Label: 'NAFEER DIGITAL · Digital agency', v5Where: 'Malaysia · Working worldwide',
-    v5Title: ['Take Your Business to the Next Level', 'with Professional Digital Solutions, Innovative Technology, and Smart Marketing Strategies.'],
-    v5Lead: 'We help growing businesses win more customers with digital marketing, automation and fast websites.',
-    v5Cta: 'Free consultation on WhatsApp', v5Link: 'See our services', v5Note: 'Free, with no commitment.',
-    v5Band: [['Digital Marketing', 'Social media, ads and content'], ['SEO', 'Be found on Google'], ['Automation', 'Workflows that save time'], ['Web Development', 'Fast, modern websites']],
-    heroEyebrow: 'Digital marketing agency · Malaysia · Worldwide',
-    heroTitle: ['Websites, search and campaigns that turn ', 'attention into enquiries', '.'],
-    heroLead: 'NAFEER DIGITAL is a bilingual digital marketing agency based in Malaysia. We design websites, improve search visibility and run focused campaigns for businesses worldwide, in English and Arabic, so the right customers can find you, trust you and start a conversation.',
-    heroTrust: ['Native English and Arabic', 'One team for web, search and campaigns', 'A clear four-step process', 'Real published client work'],
-    heroTags: ['Search-ready structure', 'WhatsApp enquiry path', 'Mobile-first build'],
-    servicesEyebrow: 'What we do', servicesTitle: 'Everything you need to be found, trusted and contacted',
-    servicesIntro: 'Choose a single service or combine them into one plan. Every engagement starts with your goals, not a package.',
-    whyEyebrow: 'Why NAFEER', whyTitle: 'A partner that is clear about what it does, and what it promises',
-    whyIntro: 'We are a focused team, so you work directly with the people doing the work. These are the commitments we make on every project.',
-    why: [
-      { i: 'lang', t: 'Bilingual by design', d: 'We plan, write and build in English and Arabic, with proper right-to-left layouts, separate URLs and language-correct metadata, not machine translation.' },
-      { i: 'compass', t: 'Strategy before tactics', d: 'We start with your customers and commercial goals, then choose the channels that serve them. If something is not worth doing, we say so.' },
-      { i: 'eye', t: 'Transparent from day one', d: 'You see the plan, the work and the data. Reports are written in plain language, and accounts and assets stay in your name.' },
-      { i: 'shield', t: 'Honest promises', d: 'No guaranteed rankings, no invented numbers and no fake reviews. We commit to careful work that follows platform guidelines and tell you what we see.' }
-    ],
-    workEyebrow: 'Selected work', workTitle: 'Published projects for TAKO',
-    workIntro: 'Real pages, live today. We describe what we built and why. We publish performance results only when they have been measured and approved for publication.',
-    processEyebrow: 'How we work', processTitle: 'A clear process from first message to measurable progress',
-    process: [
-      { t: 'Discover', d: 'A short conversation on WhatsApp or a call about your business, customers, markets and goals.' },
-      { t: 'Plan', d: 'A written proposal with priorities, scope, timeline and cost, so you know exactly what you are agreeing to.' },
-      { t: 'Build and launch', d: 'We design, write and build, share progress for your feedback and test everything before it goes live.' },
-      { t: 'Measure and improve', d: 'We track the actions that matter, report in plain language and refine the work based on evidence.' }
-    ],
-    processCta: 'Start with step one',
-    faqTitle: 'Questions businesses ask before working with us',
-    faqs: [
-      { q: 'What does NAFEER DIGITAL do?', a: 'NAFEER DIGITAL is a digital marketing agency that designs websites and landing pages, improves search visibility (SEO, technical and local SEO), creates content, manages social media and email marketing, runs paid campaigns such as Google Ads, generates B2B leads and sets up marketing analytics, in English and Arabic.' },
-      { q: 'Where are you based, and do you work with businesses outside Malaysia?', a: 'We are based in Malaysia and work with businesses worldwide. Most collaboration happens online through WhatsApp, email and video calls, so location is rarely a barrier.' },
-      { q: 'Can you create Arabic websites and content?', a: 'Yes. We create complete Arabic versions with right-to-left layouts, Arabic typography, their own URLs and metadata, written for Arabic-speaking audiences rather than translated word for word.' },
-      { q: 'How much does a project cost?', a: 'It depends on the scope. After a short conversation about your goals, we send a written proposal with a clear price, so there are no surprises.' },
-      { q: 'How do we get started?', a: 'Send us a message on WhatsApp at +60 11-7006 6150 or use the enquiry form. Tell us a little about your business and what you want to achieve, and we will reply personally.' }
-    ],
-    blogEyebrow: 'Insights', blogTitle: 'Practical guides on search, websites and growth', blogIntro: 'Clear, honest articles written for business owners and marketing teams.',
-    contactEyebrow: 'Contact', contactTitle: 'Tell us about your business', contactLead: 'The quickest way to reach us is WhatsApp. Prefer to write? Use the form and choose WhatsApp or email.',
-    servicesHubTitle: 'Digital Marketing Services | NAFEER DIGITAL',
-    servicesHubDesc: 'Explore NAFEER DIGITAL services: website design, SEO, technical and local SEO, content, social media, email, PPC and Google Ads, B2B lead generation, strategy and analytics.',
-    servicesHubH1: 'Digital marketing services, in English and Arabic', servicesHubLead: 'Thirteen services across search, content, web, campaigns and measurement. Use one, or let us combine them into a plan built around your goals.',
-    servicesHubHelp: 'Not sure which service you need?', servicesHubHelpText: 'Describe your goal on WhatsApp and we will recommend where to start, even if that is a single fix.',
-    blogHubTitle: 'Insights on SEO, Websites and Digital Growth | NAFEER DIGITAL',
-    blogHubDesc: 'Practical, honest guides from NAFEER DIGITAL on SEO, websites, content, B2B lead generation, analytics and marketing strategy, in English and Arabic.',
-    blogHubH1: 'Insights', blogHubLead: 'Practical guides on search, websites, content and growth, written in plain language, with sources where we rely on them.',
-    filterLabel: 'Filter articles by topic', featured: 'Featured guide', exploreServices: 'Explore by service',
-    workHubTitle: 'Our Work: Published Projects | NAFEER DIGITAL',
-    workHubDesc: 'Published website and content projects by NAFEER DIGITAL for TAKO: a medical packaging buyer guide, an internship programme page and an export lead generation guide.',
-    workHubH1: 'Our work', workHubLead: 'A closer look at published web and content projects, with the goal and the work explained plainly.',
-    workNoteTitle: 'About results', workNote: 'These case studies describe the published pages and the work behind them. We have not published performance figures because none have been measured and approved for publication. Ask us on WhatsApp if you would like to know more.',
-    caseGoal: 'The goal', caseDelivered: 'What we delivered', caseServices: 'Services involved', caseScreens: 'Page previews', caseDesktop: 'Desktop', caseMobile: 'Mobile', caseNext: 'Next project', caseLiveNote: 'Screenshots captured from the live page.',
-    contactTitleMeta: 'Contact NAFEER DIGITAL | WhatsApp +60 11-7006 6150',
-    contactDescMeta: 'Contact NAFEER DIGITAL on WhatsApp (+60 11-7006 6150) or email nafeerdigital@gmail.com, or send an enquiry form. We reply personally, in English or Arabic.',
-    contactH1: 'Let’s talk about your project', contactNextTitle: 'What happens next',
-    contactNext: ['We read your message and reply personally, usually on the same channel you used.', 'If it is a good fit, we arrange a short call or chat to understand your goals.', 'You receive a written proposal with scope, timeline and price.'],
-    svcWhat: name => `What is ${name}?`, svcProblems: 'Problems we solve', svcDeliver: 'How we deliver', svcBenefits: 'What you gain', svcProcess: 'Our process', svcExample: 'Example from our work', svcExampleLink: 'Read the case study', svcHeroCta: 'Discuss this service',
-    svcBandTitle: name => `Ready to talk about ${name}?`, svcBandText: 'Send a WhatsApp message with a line about your business. We will reply personally and suggest the next step.',
-    notFoundTitle: 'Page not found | NAFEER DIGITAL', notFoundH1: 'We could not find that page', notFoundText: 'The link may be outdated or mistyped. Try one of these instead.'
-  },
-  ar: {
-    homeTitle: 'نفير الرقمي | وكالة تسويق رقمي ثنائية اللغة في ماليزيا',
-    homeDesc: 'وكالة تسويق رقمي مقرها ماليزيا تخدم الأنشطة حول العالم بالعربية والإنجليزية: تصميم المواقع، وتحسين البحث، والمحتوى، والحملات المدفوعة، وتوليد العملاء.',
-    v5Label: 'نفير الرقمي · وكالة رقمية', v5Where: 'ماليزيا · نعمل حول العالم',
-    v5Title: ['ارتقِ بعملك إلى المستوى التالي', 'بحلول رقمية احترافية، وتقنيات مبتكرة، واستراتيجيات تسويق ذكية.'],
-    v5Lead: 'نساعد الأعمال الطموحة على كسب عملاء أكثر عبر التسويق الرقمي والأتمتة والمواقع السريعة.',
-    v5Cta: 'استشارة مجانية عبر واتساب', v5Link: 'تعرّف على خدماتنا', v5Note: 'مجانية وبدون أي التزام.',
-    v5Band: [['التسويق الرقمي', 'تواصل اجتماعي وإعلانات ومحتوى'], ['تحسين محركات البحث', 'الظهور في نتائج Google'], ['الأتمتة', 'أنظمة توفّر وقتك'], ['تطوير المواقع', 'مواقع سريعة وعصرية']],
-    heroEyebrow: 'وكالة تسويق رقمي · ماليزيا · حول العالم',
-    heroTitle: ['مواقع وبحث وحملات تحوّل ', 'الاهتمام إلى استفسارات', '.'],
-    heroLead: 'نفير الرقمي وكالة تسويق رقمي ثنائية اللغة مقرها ماليزيا. نصمم المواقع، ونحسّن الظهور في محركات البحث، وننفذ حملات مركّزة للأنشطة التجارية حول العالم، بالعربية والإنجليزية، ليجدك العملاء المناسبون ويثقوا بك ويبدأوا الحديث معك.',
-    heroTrust: ['عربية وإنجليزية بمستوى أصيل', 'فريق واحد للمواقع والبحث والحملات', 'طريقة عمل واضحة من أربع مراحل', 'أعمال حقيقية منشورة لعملائنا'],
-    heroTags: ['بنية مهيأة للبحث', 'مسار استفسار عبر واتساب', 'بناء يبدأ بالهاتف'],
-    servicesEyebrow: 'ماذا نقدم', servicesTitle: 'كل ما تحتاجه لتُكتشف وتُوثق ويُتواصل معك',
-    servicesIntro: 'اختر خدمة واحدة أو اجمعها في خطة واحدة. كل تعاون يبدأ بأهدافك لا بباقة جاهزة.',
-    whyEyebrow: 'لماذا نفير', whyTitle: 'شريك واضح فيما يقدمه وفيما يعد به',
-    whyIntro: 'نحن فريق مركّز، لذا تتعامل مباشرة مع من ينفذون العمل. وهذه التزاماتنا في كل مشروع.',
-    why: [
-      { i: 'lang', t: 'ثنائية اللغة منذ البداية', d: 'نخطط ونكتب ونبني بالعربية والإنجليزية، باتجاه صحيح من اليمين إلى اليسار، وروابط مستقلة، وبيانات تعريفية سليمة لكل لغة، لا بترجمة آلية.' },
-      { i: 'compass', t: 'الاستراتيجية قبل التنفيذ', d: 'نبدأ بعملائك وأهدافك التجارية، ثم نختار القنوات التي تخدمها. وإن كان أمر ما لا يستحق العناء، نقول ذلك بوضوح.' },
-      { i: 'eye', t: 'شفافية من اليوم الأول', d: 'ترى الخطة والعمل والبيانات. تُكتب التقارير بلغة واضحة، وتبقى الحسابات والأصول باسمك.' },
-      { i: 'shield', t: 'وعود صادقة', d: 'لا ضمانات للترتيب، ولا أرقام مختلقة، ولا تقييمات مزيفة. نلتزم بعمل دقيق يتبع إرشادات المنصات، ونخبرك بما نراه.' }
-    ],
-    workEyebrow: 'أعمال مختارة', workTitle: 'مشاريع منشورة لمجموعة TAKO',
-    workIntro: 'صفحات حقيقية منشورة اليوم. نصف ما بنيناه ولماذا، ولا ننشر نتائج الأداء إلا بعد قياسها والموافقة على نشرها.',
-    processEyebrow: 'طريقة عملنا', processTitle: 'مسار واضح من أول رسالة إلى تقدم قابل للقياس',
-    process: [
-      { t: 'الاستكشاف', d: 'محادثة قصيرة عبر واتساب أو مكالمة عن نشاطك وعملائك وأسواقك وأهدافك.' },
-      { t: 'التخطيط', d: 'عرض مكتوب بالأولويات ونطاق العمل والجدول الزمني والتكلفة، لتعرف تماماً ما توافق عليه.' },
-      { t: 'البناء والإطلاق', d: 'نصمم ونكتب ونبني، ونشاركك التقدم لأخذ ملاحظاتك، ونختبر كل شيء قبل النشر.' },
-      { t: 'القياس والتحسين', d: 'نتتبع الإجراءات المهمة، ونقدّم تقارير واضحة، ونطوّر العمل بناءً على الأدلة.' }
-    ],
-    processCta: 'ابدأ بالخطوة الأولى',
-    faqTitle: 'أسئلة يطرحها العملاء قبل العمل معنا',
-    faqs: [
-      { q: 'ماذا تقدم نفير الرقمي؟', a: 'نفير الرقمي وكالة تسويق رقمي تصمم المواقع وصفحات الهبوط، وتحسّن الظهور في محركات البحث بما في ذلك الجانب التقني والمحلي، وتنتج المحتوى، وتدير التسويق عبر وسائل التواصل والبريد الإلكتروني، وتنفذ الحملات المدفوعة مثل إعلانات جوجل، وتولّد العملاء المحتملين بين الشركات، وتعدّ تحليلات التسويق، بالعربية والإنجليزية.' },
-      { q: 'أين مقركم، وهل تعملون مع أنشطة خارج ماليزيا؟', a: 'مقرنا ماليزيا ونعمل مع أنشطة تجارية حول العالم. يجري معظم التعاون عبر الإنترنت من خلال واتساب والبريد ومكالمات الفيديو، لذا نادراً ما يكون الموقع عائقاً.' },
-      { q: 'هل تنشئون مواقع ومحتوى باللغة العربية؟', a: 'نعم. ننشئ نسخاً عربية كاملة باتجاه من اليمين إلى اليسار وخطوط عربية وروابط وبيانات تعريفية خاصة بها، مكتوبة للجمهور العربي لا مترجمة حرفياً.' },
-      { q: 'كم تكلفة المشروع؟', a: 'تعتمد على نطاق العمل. بعد محادثة قصيرة عن أهدافك، نرسل عرضاً مكتوباً بسعر واضح دون مفاجآت.' },
-      { q: 'كيف نبدأ؟', a: 'أرسل لنا رسالة عبر واتساب على الرقم ‎+60 11-7006 6150‎ أو استخدم نموذج الاستفسار. حدّثنا قليلاً عن نشاطك وما تريد تحقيقه، وسنرد بأنفسنا.' }
-    ],
-    blogEyebrow: 'المقالات', blogTitle: 'أدلة عملية عن البحث والمواقع والنمو', blogIntro: 'مقالات واضحة وصادقة لأصحاب الأعمال وفرق التسويق.',
-    contactEyebrow: 'تواصل معنا', contactTitle: 'حدّثنا عن نشاطك', contactLead: 'أسرع طريقة للوصول إلينا هي واتساب. تفضّل الكتابة؟ استخدم النموذج واختر واتساب أو البريد الإلكتروني.',
-    servicesHubTitle: 'خدمات التسويق الرقمي | نفير الرقمي',
-    servicesHubDesc: 'خدمات نفير الرقمي: تصميم المواقع، وتحسين البحث، والمحتوى، والتواصل الاجتماعي، والبريد، والإعلانات المدفوعة، وتوليد العملاء، والاستراتيجية، والتحليلات.',
-    servicesHubH1: 'خدمات التسويق الرقمي بالعربية والإنجليزية', servicesHubLead: 'ثلاث عشرة خدمة في البحث والمحتوى والمواقع والحملات والقياس. استخدم خدمة واحدة، أو دعنا نجمعها في خطة مبنية حول أهدافك.',
-    servicesHubHelp: 'لست متأكداً من الخدمة التي تحتاجها؟', servicesHubHelpText: 'صِف هدفك عبر واتساب وسنقترح نقطة البداية، حتى لو كانت إصلاحاً واحداً.',
-    blogHubTitle: 'مقالات عن تحسين البحث والمواقع والنمو الرقمي | نفير الرقمي',
-    blogHubDesc: 'أدلة عملية وصادقة من نفير الرقمي عن تحسين محركات البحث والمواقع والمحتوى وتوليد العملاء والتحليلات واستراتيجية التسويق، بالعربية والإنجليزية.',
-    blogHubH1: 'المقالات', blogHubLead: 'أدلة عملية عن البحث والمواقع والمحتوى والنمو، مكتوبة بلغة واضحة مع المصادر حيث نعتمد عليها.',
-    filterLabel: 'تصفية المقالات حسب الموضوع', featured: 'دليل مميز', exploreServices: 'استكشف حسب الخدمة',
-    workHubTitle: 'أعمالنا: مشاريع منشورة | نفير الرقمي',
-    workHubDesc: 'مشاريع مواقع ومحتوى منشورة من نفير الرقمي لمجموعة TAKO: دليل لمشتري التغليف الطبي، وصفحة برنامج تدريب، ودليل لتوليد عملاء التصدير.',
-    workHubH1: 'أعمالنا', workHubLead: 'نظرة أقرب على مشاريع منشورة في المواقع والمحتوى، مع شرح واضح للهدف والعمل.',
-    workNoteTitle: 'عن النتائج', workNote: 'تصف هذه المشاريع الصفحات المنشورة والعمل الذي قامت عليه. لم ننشر أرقام أداء لأنه لم يتم قياسها والموافقة على نشرها. راسلنا عبر واتساب إن أردت معرفة المزيد.',
-    caseGoal: 'الهدف', caseDelivered: 'ما قدّمناه', caseServices: 'الخدمات المستخدمة', caseScreens: 'لقطات من الصفحة', caseDesktop: 'الحاسوب', caseMobile: 'الهاتف', caseNext: 'المشروع التالي', caseLiveNote: 'لقطات ملتقطة من الصفحة المنشورة.',
-    contactTitleMeta: 'تواصل مع نفير الرقمي | واتساب',
-    contactDescMeta: 'تواصل مع نفير الرقمي عبر واتساب أو البريد الإلكتروني nafeerdigital@gmail.com، أو أرسل نموذج استفسار. نرد بأنفسنا بالعربية أو الإنجليزية.',
-    contactH1: 'لنتحدث عن مشروعك', contactNextTitle: 'ماذا يحدث بعد ذلك',
-    contactNext: ['نقرأ رسالتك ونرد بأنفسنا، غالباً عبر القناة نفسها التي استخدمتها.', 'إن كان التعاون مناسباً، نرتب مكالمة أو محادثة قصيرة لفهم أهدافك.', 'تتسلم عرضاً مكتوباً بنطاق العمل والجدول الزمني والسعر.'],
-    svcWhat: name => `ما هي خدمة ${name}؟`, svcProblems: 'المشكلات التي نحلها', svcDeliver: 'كيف ننفذ', svcBenefits: 'ما الذي تكسبه', svcProcess: 'مراحل العمل', svcExample: 'مثال من أعمالنا', svcExampleLink: 'اقرأ تفاصيل المشروع', svcHeroCta: 'ناقش هذه الخدمة',
-    svcBandTitle: name => `هل أنت مستعد للحديث عن ${name}؟`, svcBandText: 'أرسل رسالة عبر واتساب بسطر عن نشاطك، وسنرد بأنفسنا ونقترح الخطوة التالية.',
-    notFoundTitle: 'الصفحة غير موجودة | نفير الرقمي', notFoundH1: 'لم نجد هذه الصفحة', notFoundText: 'قد يكون الرابط قديماً أو مكتوباً بشكل خاطئ. جرّب أحد هذه الروابط.'
-  }
-};
-
 /* ---------------- HOME ---------------- */
 function buildHome(l) {
   const t = T[l]; const c = C[l];
+  const order = CONTENT.home.order;
   const p = { l, path: url.home(l), altPath: url.home(other(l)), title: c.homeTitle, description: c.homeDesc, bodyClass: 'home', gsc: l === 'en',
-    schema: [faqSchema(c.faqs, abs(url.home(l)))] };
-  const featured = ['website-design-development', 'seo', 'content-marketing', 'social-media-marketing', 'google-ads', 'b2b-lead-generation'].map(svc);
-  const latest = articlesMeta.slice(0, 3);
-  const main = `
-<section class="hero hero-ed" aria-labelledby="hero-title">
+    schema: order.includes('faq') ? [faqSchema(c.faqs, abs(url.home(l)))] : [], seoX: pageSeo('home', l) };
+  const featured = CONTENT.home.featured.map(svc);
+  const latest = articlesMeta.slice(0, CONTENT.home.latestCount);
+  const sections = {
+    hero: () => `<section class="hero hero-ed" aria-labelledby="hero-title">
   <div class="container">
     <div class="he-meta"><span>${esc(c.v5Label)}</span><span>${esc(c.v5Where)}</span></div>
     <h1 id="hero-title"><span class="he-line"><span>${esc(c.v5Title[0])}</span></span><span class="he-line he-accent"><span>${esc(c.v5Title[1])}</span></span></h1>
@@ -526,9 +452,8 @@ function buildHome(l) {
       <ol class="he-index">${c.v5Band.map((x, i) => `<li><small>0${i + 1}</small><strong>${esc(x[0])}</strong><span>${esc(x[1])}</span></li>`).join('')}</ol>
     </div>
   </div>
-</section>
-
-<section class="section section-services" id="services" aria-labelledby="services-title">
+</section>`,
+    services: () => `<section class="section section-services" id="services" aria-labelledby="services-title">
   <div class="container">
     <div class="section-head split reveal">
       <div><p class="eyebrow">${c.servicesEyebrow}</p><h2 id="services-title">${esc(c.servicesTitle)}</h2></div>
@@ -537,9 +462,8 @@ function buildHome(l) {
     <div class="grid grid-3">${featured.map(s => serviceCard(s, l)).join('')}</div>
     <div class="section-foot reveal"><a class="btn btn-outline" href="${url.services(l)}">${t.allServices} (${num(services.length, l)})${arrow()}</a></div>
   </div>
-</section>
-
-<section class="section section-why" id="why" aria-labelledby="why-title">
+</section>`,
+    why: () => `<section class="section section-why" id="why" aria-labelledby="why-title">
   <div class="container why-grid">
     <div class="why-head reveal">
       <p class="eyebrow">${c.whyEyebrow}</p>
@@ -549,9 +473,8 @@ function buildHome(l) {
     </div>
     <div class="why-list">${c.why.map((w, i) => `<article class="why-item reveal"><span class="why-num">${num(String(i + 1).padStart(2, '0'), l)}</span><span class="card-icon">${icon(w.i)}</span><h3>${esc(w.t)}</h3><p>${esc(w.d)}</p></article>`).join('')}</div>
   </div>
-</section>
-
-<section class="section section-work" id="work" aria-labelledby="work-title">
+</section>`,
+    work: () => `<section class="section section-work" id="work" aria-labelledby="work-title">
   <div class="container">
     <div class="section-head split reveal">
       <div><p class="eyebrow">${c.workEyebrow}</p><h2 id="work-title">${esc(c.workTitle)}</h2></div>
@@ -560,19 +483,16 @@ function buildHome(l) {
     <div class="grid grid-3 work-grid">${work.map(w => workCard(w, l)).join('')}</div>
     <div class="section-foot reveal"><a class="btn btn-outline" href="${url.work(l)}">${t.allWork}${arrow()}</a></div>
   </div>
-</section>
-
-<section class="section section-process" id="process" aria-labelledby="process-title">
+</section>`,
+    process: () => `<section class="section section-process" id="process" aria-labelledby="process-title">
   <div class="container">
     <div class="section-head center reveal"><p class="eyebrow eyebrow-light">${c.processEyebrow}</p><h2 id="process-title">${esc(c.processTitle)}</h2></div>
     <ol class="process-list">${c.process.map((s, i) => `<li class="process-step reveal"><span class="step-num">${num(i + 1, l)}</span><h3>${esc(s.t)}</h3><p>${esc(s.d)}</p></li>`).join('')}</ol>
     <div class="section-foot center reveal"><a class="btn btn-primary btn-lg" href="${waLink(t.waDefault)}" target="_blank" rel="noopener" data-wa>${whatsapp()}<span>${c.processCta}</span></a></div>
   </div>
-</section>
-
-${faqHtml(c.faqs, l, 'faq', c.faqTitle)}
-
-<section class="section section-blog" id="insights" aria-labelledby="insights-title">
+</section>`,
+    faq: () => `${faqHtml(c.faqs, l, 'faq', c.faqTitle)}`,
+    insights: () => `<section class="section section-blog" id="insights" aria-labelledby="insights-title">
   <div class="container">
     <div class="section-head split reveal">
       <div><p class="eyebrow">${c.blogEyebrow}</p><h2 id="insights-title">${esc(c.blogTitle)}</h2></div>
@@ -581,9 +501,8 @@ ${faqHtml(c.faqs, l, 'faq', c.faqTitle)}
     <div class="grid grid-3">${latest.map(a => articleCard(a, l)).join('')}</div>
     <div class="section-foot reveal"><a class="btn btn-outline" href="${url.blog(l)}">${t.allArticles}${arrow()}</a></div>
   </div>
-</section>
-
-<section class="section section-contact" id="contact" aria-labelledby="contact-title">
+</section>`,
+    contact: () => `<section class="section section-contact" id="contact" aria-labelledby="contact-title">
   <div class="container contact-grid">
     <div class="contact-copy reveal">
       <p class="eyebrow">${c.contactEyebrow}</p>
@@ -593,7 +512,9 @@ ${faqHtml(c.faqs, l, 'faq', c.faqTitle)}
     </div>
     <div class="reveal">${enquiryForm(l, { id: 'home-enquiry', heading: 'h3' })}</div>
   </div>
-</section>`;
+</section>`
+  };
+  const main = '\n' + order.map(k => sections[k]()).join('\n\n');
   return page({ ...p, noBand: true }, main);
 }
 
@@ -601,9 +522,9 @@ ${faqHtml(c.faqs, l, 'faq', c.faqTitle)}
 function buildServicesHub(l) {
   const t = T[l]; const c = C[l];
   const crumbs = [{ name: t.home, href: url.home(l) }, { name: t.services, href: url.services(l) }];
-  const groups = ['search', 'web', 'content', 'growth', 'strategy'];
+  const groups = CONTENT.groups.filter(g => services.some(s => s.group === g));
   const itemList = { '@type': 'ItemList', '@id': `${abs(url.services(l))}#list`, itemListElement: services.map((s, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(url.service(l, s.slug)), name: s[l].name })) };
-  const p = { l, path: url.services(l), altPath: url.services(other(l)), title: c.servicesHubTitle, description: c.servicesHubDesc, crumbs, section: 'services', bodyClass: 'services', schema: [itemList], webPageType: 'CollectionPage' };
+  const p = { l, path: url.services(l), altPath: url.services(other(l)), title: c.servicesHubTitle, description: c.servicesHubDesc, crumbs, section: 'services', bodyClass: 'services', schema: [itemList], webPageType: 'CollectionPage', seoX: pageSeo('services_hub', l) };
   const main = `
 <section class="page-hero">
   <div class="container">
@@ -637,7 +558,7 @@ function buildService(s, l) {
     provider: { '@id': `${BASE}/#organization` }, areaServed: 'Worldwide', availableLanguage: ['en', 'ar']
   };
   const p = { l, path: url.service(l, s.slug), altPath: url.service(other(l), s.slug), title: d.metaTitle, description: d.metaDesc, crumbs, section: 'services', bodyClass: 'service', wa,
-    schema: [serviceSchema, faqSchema(d.faqs, pageUrl)], band: { title: c.svcBandTitle(d.name), text: c.svcBandText, serviceSlug: s.slug } };
+    schema: [serviceSchema, faqSchema(d.faqs, pageUrl)], band: { title: c.svcBandTitle(d.name), text: c.svcBandText, serviceSlug: s.slug }, seoX: s.seo && s.seo[l] };
   const w = s.work ? proj(s.work) : null;
   const rel = s.articles.map(art);
   const main = `
@@ -653,7 +574,7 @@ function buildService(s, l) {
         <a class="btn btn-ghost-light btn-lg" href="${url.contact(l)}?service=${s.slug}">${t.enquire}</a>
       </div>
     </div>
-    <div class="service-hero-art" aria-hidden="true"><span class="ring ring-1"></span><span class="ring ring-2"></span><span class="service-hero-icon">${icon(s.icon)}</span></div>
+    ${s.image ? `<div class="service-hero-art service-hero-photo">${picture({ src: s.image.src, alt: s.image['alt_' + l] || '', w: s.image.w, h: s.image.h, eager: true, sizes: '(min-width: 960px) 40vw, 100vw' })}</div>` : `<div class="service-hero-art" aria-hidden="true"><span class="ring ring-1"></span><span class="ring ring-2"></span><span class="service-hero-icon">${icon(s.icon)}</span></div>`}
   </div>
 </section>
 
@@ -695,7 +616,7 @@ function buildService(s, l) {
 ${w ? `<section class="section" aria-labelledby="example-title">
   <div class="container">
     <div class="example-card reveal">
-      <div class="example-media">${picture({ src: `/assets/images/work/${w.slug}-hero.webp`, alt: w[l].alt, w: 900, h: 420, sizes: '(min-width: 960px) 50vw, 100vw' })}</div>
+      <div class="example-media">${picture({ src: workImg(w, 'hero').src, alt: w[l].alt, w: workImg(w, 'hero').w || 900, h: workImg(w, 'hero').h || 420, sizes: '(min-width: 960px) 50vw, 100vw' })}</div>
       <div class="example-body">
         <p class="eyebrow">${c.svcExample}</p>
         <h2 id="example-title"><span dir="ltr">${esc(w.client)}</span>: ${esc(w[l].title)}</h2>
@@ -728,8 +649,8 @@ function buildBlogHub(l) {
   const blogSchema = { '@type': 'Blog', '@id': `${abs(url.blog(l))}#blog`, name: c.blogHubH1, url: abs(url.blog(l)), inLanguage: l, publisher: { '@id': `${BASE}/#organization` },
     blogPost: articlesMeta.map(a => ({ '@type': 'BlogPosting', headline: articleText[l][a.slug].title, url: abs(url.article(l, a.slug)), datePublished: a.published, dateModified: a.modified })) };
   const img = blogImg(first.slug);
-  const p = { l, path: url.blog(l), altPath: url.blog(other(l)), title: c.blogHubTitle, description: c.blogHubDesc, crumbs, section: 'blog', bodyClass: 'blog', schema: [blogSchema], webPageType: 'CollectionPage',
-    preloadImage: { src: img.src, srcset: `${img.src640} 640w, ${img.src} 1200w`, sizes: '(min-width: 960px) 60vw, 100vw' } };
+  const p = { l, path: url.blog(l), altPath: url.blog(other(l)), title: c.blogHubTitle, description: c.blogHubDesc, crumbs, section: 'blog', bodyClass: 'blog', schema: [blogSchema], webPageType: 'CollectionPage', seoX: pageSeo('blog_hub', l),
+    preloadImage: img.src640 ? { src: img.src, srcset: `${img.src640} 640w, ${img.src} 1200w`, sizes: '(min-width: 960px) 60vw, 100vw' } : { src: img.src } };
   const main = `
 <section class="page-hero blog-hero">
   <div class="container">
@@ -764,7 +685,7 @@ function buildArticle(a, l) {
   const pageUrl = abs(url.article(l, a.slug));
   const crumbs = [{ name: t.home, href: url.home(l) }, { name: t.blog, href: url.blog(l) }, { name: d.title, href: url.article(l, a.slug) }];
   const img = blogImg(a.slug);
-  const imgAbs = `${BASE}/assets/images/blog/${a.slug}.jpg`;
+  const imgAbs = blogShare(a.slug);
   const wa = t.waArticle(d.title);
   let body = resolveTokens(d.body, l);
   // heading ids + TOC
@@ -781,7 +702,7 @@ function buildArticle(a, l) {
   const relatedArts = [...articlesMeta.filter(x => x.slug !== a.slug && x.cat === a.cat), ...articlesMeta.filter(x => x.slug !== a.slug && x.cat !== a.cat)].slice(0, 3);
   const words = strip(d.body).split(/\s+/).length;
   const articleSchema = {
-    '@type': 'Article', '@id': `${pageUrl}#article`, headline: d.title, description: d.metaDesc, image: { '@type': 'ImageObject', url: imgAbs, width: 1200, height: 670 },
+    '@type': 'Article', '@id': `${pageUrl}#article`, headline: d.title, description: d.metaDesc, image: { '@type': 'ImageObject', url: imgAbs, width: img.w, height: img.h },
     datePublished: a.published, dateModified: a.modified, inLanguage: l, wordCount: words, articleSection: t.categories[a.cat],
     author: { '@type': 'Organization', name: t.authorName, url: `${BASE}/` }, publisher: { '@id': `${BASE}/#organization` },
     mainEntityOfPage: { '@id': `${pageUrl}#webpage` }, isPartOf: { '@id': `${BASE}/#website` },
@@ -789,8 +710,8 @@ function buildArticle(a, l) {
   };
   const p = { l, path: url.article(l, a.slug), altPath: url.article(other(l), a.slug), title: d.metaTitle, description: d.metaDesc, crumbs, section: 'blog', bodyClass: 'article', wa,
     ogType: 'article', ogImage: imgAbs, ogImageAlt: a.alt[l], article: { published: a.published, modified: a.modified, section: t.categories[a.cat] },
-    preloadImage: { src: img.src, srcset: `${img.src640} 640w, ${img.src} 1200w`, sizes: '(min-width: 1100px) 760px, 100vw' },
-    schema: [articleSchema, faqSchema(d.faqs, pageUrl)], webPageType: 'WebPage' };
+    preloadImage: img.src640 ? { src: img.src, srcset: `${img.src640} 640w, ${img.src} 1200w`, sizes: '(min-width: 1100px) 760px, 100vw' } : { src: img.src },
+    schema: [articleSchema, faqSchema(d.faqs, pageUrl)], webPageType: 'WebPage', seoX: a.seo && a.seo[l] };
   const main = `
 <article class="article" aria-labelledby="article-title">
   <header class="article-hero">
@@ -845,8 +766,8 @@ function buildArticle(a, l) {
 function buildWorkHub(l) {
   const t = T[l]; const c = C[l];
   const crumbs = [{ name: t.home, href: url.home(l) }, { name: t.work, href: url.work(l) }];
-  const p = { l, path: url.work(l), altPath: url.work(other(l)), title: c.workHubTitle, description: c.workHubDesc, crumbs, section: 'work', bodyClass: 'work', webPageType: 'CollectionPage',
-    preloadImage: { src: '/assets/images/work/tako-healthcare-hero.webp' } };
+  const p = { l, path: url.work(l), altPath: url.work(other(l)), title: c.workHubTitle, description: c.workHubDesc, crumbs, section: 'work', bodyClass: 'work', webPageType: 'CollectionPage', seoX: pageSeo('work_hub', l),
+    preloadImage: work.length ? { src: workImg(work[0], 'hero').src } : undefined };
   const main = `
 <section class="page-hero">
   <div class="container">
@@ -872,9 +793,10 @@ function buildProject(w, i, l) {
   const wa = t.waWork(w.client);
   const pageUrl = abs(url.project(l, w.slug));
   const cw = { '@type': 'CreativeWork', '@id': `${pageUrl}#work`, name: `${w.client}: ${d.title}`, description: d.summary, url: w.liveUrl, inLanguage: 'en', creator: { '@id': `${BASE}/#organization` }, about: d.category,
-    image: `${BASE}/assets/images/work/${w.slug}-desktop.webp` };
-  const p = { l, path: url.project(l, w.slug), altPath: url.project(other(l), w.slug), title: `${w.client}: ${d.seoTitle || d.title} | ${l === 'ar' ? 'نفير الرقمي' : 'NAFEER'}`, description: d.summary, crumbs, section: 'work', bodyClass: 'project', wa,
-    schema: [cw], preloadImage: { src: `/assets/images/work/${w.slug}-desktop.webp` } };
+    image: absUrl(workImg(w, 'desktop').src) };
+  const sm = w.seoMeta ? w.seoMeta[l] || {} : {};
+  const p = { l, path: url.project(l, w.slug), altPath: url.project(other(l), w.slug), title: sm.title || `${w.client}: ${d.seoTitle || d.title} | ${l === 'ar' ? 'نفير الرقمي' : 'NAFEER'}`, description: sm.description || d.summary, crumbs, section: 'work', bodyClass: 'project', wa,
+    schema: [cw], preloadImage: { src: workImg(w, 'desktop').src }, seoX: w.seo && w.seo[l] };
   const main = `
 <section class="page-hero project-hero">
   <div class="container">
@@ -892,8 +814,8 @@ function buildProject(w, i, l) {
   <div class="container">
     <h2 id="shots-title" class="visually-hidden">${c.caseScreens}</h2>
     <div class="shots-grid">
-      <figure class="shot shot-desktop reveal"><div class="browser-bar"><span></span><span></span><span></span><em dir="ltr">${w.domain}</em></div>${picture({ src: `/assets/images/work/${w.slug}-desktop.webp`, alt: d.alt, w: 1200, h: 750, eager: true, sizes: '(min-width: 960px) 70vw, 100vw' })}<figcaption>${c.caseDesktop}</figcaption></figure>
-      <figure class="shot shot-mobile reveal"><img src="/assets/images/work/${w.slug}-mobile.webp" alt="${esc(d.altMobile)}" width="390" height="780" loading="lazy" decoding="async"><figcaption>${c.caseMobile}</figcaption></figure>
+      <figure class="shot shot-desktop reveal"><div class="browser-bar"><span></span><span></span><span></span><em dir="ltr">${w.domain}</em></div>${picture({ src: workImg(w, 'desktop').src, alt: d.alt, w: workImg(w, 'desktop').w || 1200, h: workImg(w, 'desktop').h || 750, eager: true, sizes: '(min-width: 960px) 70vw, 100vw' })}<figcaption>${c.caseDesktop}</figcaption></figure>
+      ${workImg(w, 'mobile').src ? `<figure class="shot shot-mobile reveal"><img src="${workImg(w, 'mobile').src}" alt="${esc(d.altMobile)}" width="${workImg(w, 'mobile').w || 390}" height="${workImg(w, 'mobile').h || 780}" loading="lazy" decoding="async"><figcaption>${c.caseMobile}</figcaption></figure>` : ''}
     </div>
     <p class="shots-note">${c.caseLiveNote}</p>
   </div>
@@ -919,21 +841,22 @@ function buildProject(w, i, l) {
 function applyForm(l) {
   const c = CAREERS[l]; const f = c.f; const id = 'apply';
   const req = `<span class="req" aria-hidden="true">*</span><span class="visually-hidden"> (${f.required})</span>`;
-  const msgs = { gmail: f.gmail, gmailTo: f.gmailTo, sending: f.sending, okSent: f.okSent, errSend: f.errSend, errName: f.errName, errEmail: f.errEmail, errPos: f.errPos, errWhy: f.errWhy, errSummary: f.errSummary, okWa: f.okWa, okEmail: f.okEmail, hello: f.hello, subject: f.subject,
+  const msgs = { sending: f.sending, okOnline: f.okOnline, errNet: f.errNet, closed: f.closed, errName: f.errName, errEmail: f.errEmail, errPos: f.errPos, errWhy: f.errWhy, errSummary: f.errSummary, errCv: f.errCv, errFile: f.errFile, errTotal: f.errTotal, errConsent: f.errConsent, okWa: f.okWa, hello: f.hello,
     lName: f.name, lEmail: f.email, lPhone: f.phone, lCountry: f.country, lLangs: f.langs, lPos: f.positions, lWhy: f.why, lLink: f.link.replace(/ \(.*\)$/, '') };
   const pos = c.positions.map(x => `<label class="radio"><input type="checkbox" name="positions" value="${esc(x.t)}"><span>${esc(x.t)}</span></label>`).join('');
+  const docs = '.pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
   return `<div class="form-card" id="${id}">
   <h2 class="form-title">${esc(c.formTitle)}</h2>
   <p class="form-intro">${esc(c.formIntro)}</p>
   <noscript><p class="form-status is-error">${esc(f.noscript)}</p></noscript>
-  <form class="enquiry-form apply-form" novalidate data-apply data-w3f="d1d05111-12a8-491e-95d1-6ddb8a54a7dd" data-wa-number="${WA}" data-email="nafeerdigital@gmail.com" data-msgs="${esc(JSON.stringify(msgs))}">
+  <form class="enquiry-form apply-form" novalidate data-apply-online data-api="/api/apply/" data-vacancy="${esc(CONTENT.careersVacancy)}" data-lang="${l}" data-wa-number="${WA}" data-msgs="${esc(JSON.stringify(msgs))}">
     <div class="field-row">
-      <div class="field"><label for="${id}-name">${f.name}${req}</label><input id="${id}-name" name="name" type="text" autocomplete="name" required><p class="field-error" data-error-for="name"></p></div>
-      <div class="field"><label for="${id}-email">${f.email}${req}</label><input id="${id}-email" name="email" type="email" autocomplete="email" inputmode="email" dir="ltr" required><p class="field-error" data-error-for="email"></p></div>
+      <div class="field"><label for="${id}-name">${f.name}${req}</label><input id="${id}-name" name="name" type="text" autocomplete="name" required maxlength="120"><p class="field-error" data-error-for="name"></p></div>
+      <div class="field"><label for="${id}-email">${f.email}${req}</label><input id="${id}-email" name="email" type="email" autocomplete="email" inputmode="email" dir="ltr" required maxlength="254"><p class="field-error" data-error-for="email"></p></div>
     </div>
     <div class="field-row">
-      <div class="field"><label for="${id}-phone">${f.phone}</label><input id="${id}-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" dir="ltr"></div>
-      <div class="field"><label for="${id}-country">${f.country}</label><input id="${id}-country" name="country" type="text" autocomplete="country-name"></div>
+      <div class="field"><label for="${id}-phone">${f.phone}</label><input id="${id}-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" dir="ltr" maxlength="40"></div>
+      <div class="field"><label for="${id}-country">${f.country}</label><input id="${id}-country" name="country" type="text" autocomplete="country-name" maxlength="80"></div>
     </div>
     <fieldset class="field method"><legend>${f.langs}</legend>
       <label class="radio"><input type="radio" name="langs" value="${esc(f.lAr)}"><span>${f.lAr}</span></label>
@@ -941,12 +864,23 @@ function applyForm(l) {
       <label class="radio"><input type="radio" name="langs" value="${esc(f.lBoth)}" checked><span>${f.lBoth}</span></label>
     </fieldset>
     <fieldset class="field method positions-field"><legend>${f.positions}${req}</legend><p class="field-hint">${f.positionsHint}</p><div class="pos-grid">${pos}</div><p class="field-error" data-error-for="positions"></p></fieldset>
-    <div class="field"><label for="${id}-why">${f.why}${req}</label><textarea id="${id}-why" name="why" rows="4" required></textarea><p class="field-hint">${f.whyHint}</p><p class="field-error" data-error-for="why"></p></div>
-    <div class="field"><label for="${id}-link">${f.link}</label><input id="${id}-link" name="link" type="url" inputmode="url" dir="ltr" placeholder="https://"></div>
+    <div class="field"><label for="${id}-why">${f.why}${req}</label><textarea id="${id}-why" name="why" rows="4" required maxlength="5000"></textarea><p class="field-hint">${f.whyHint}</p><p class="field-error" data-error-for="why"></p></div>
+    <div class="field"><label for="${id}-link">${f.link}</label><input id="${id}-link" name="link" type="url" inputmode="url" dir="ltr" placeholder="https://" maxlength="500"></div>
     <fieldset class="field method"><legend>${f.method}</legend>
-      <label class="radio"><input type="radio" name="method" value="whatsapp" checked><span>${whatsapp('icon icon-sm')}${f.viaWa}</span></label>
-      <label class="radio"><input type="radio" name="method" value="email"><span>${icon('mail', 'icon icon-sm')}${f.viaEmail}</span></label>
+      <label class="radio"><input type="radio" name="method" value="online" checked><span>${icon('layout', 'icon icon-sm')}${f.viaOnline}</span></label>
+      <label class="radio"><input type="radio" name="method" value="whatsapp"><span>${whatsapp('icon icon-sm')}${f.viaWa}</span></label>
     </fieldset>
+    <div class="apply-online" data-online-only>
+      <div class="field"><label for="${id}-cv">${f.cv}${req}</label><input id="${id}-cv" name="cv" type="file" accept="${docs}" data-max="3145728" data-kind="doc"><p class="field-hint">${f.cvHint}</p><p class="field-error" data-error-for="cv"></p></div>
+      <div class="field-row">
+        <div class="field"><label for="${id}-letter">${f.letter}</label><input id="${id}-letter" name="letter" type="file" accept="${docs}" data-max="3145728" data-kind="doc"><p class="field-hint">${f.letterHint}</p><p class="field-error" data-error-for="letter"></p></div>
+        <div class="field"><label for="${id}-photo">${f.photo}</label><input id="${id}-photo" name="photo" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" data-max="2097152" data-kind="img"><p class="field-hint">${f.photoHint}</p><p class="field-error" data-error-for="photo"></p></div>
+      </div>
+      <p class="field-hint">${f.totalHint}</p>
+      <div class="hp-field" aria-hidden="true" style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden"><label for="${id}-website">${l === 'ar' ? 'الموقع' : 'Website'}</label><input id="${id}-website" name="company_website" type="text" tabindex="-1" autocomplete="off"></div>
+      <div class="privacy-notice"><p class="privacy-title">${icon('shield', 'icon icon-sm')}${f.privacyTitle}</p><p>${esc(f.privacy)}</p></div>
+      <div class="field"><label class="consent-check"><input type="checkbox" name="consent" value="yes"><span>${f.consent}${req}</span></label><p class="field-error" data-error-for="consent"></p></div>
+    </div>
     <button class="btn btn-primary btn-lg btn-block" type="submit">${f.submit}${arrow()}</button>
     <div class="form-status" role="alert" aria-live="assertive" data-form-status hidden></div>
   </form>
@@ -956,7 +890,7 @@ function applyForm(l) {
 function buildCareers(l) {
   const t = T[l]; const c = CAREERS[l];
   const crumbs = [{ name: t.home, href: url.home(l) }, { name: c.nav, href: url.careers(l) }];
-  const p = { l, path: url.careers(l), altPath: url.careers(other(l)), title: c.metaTitle, description: c.metaDesc, crumbs, section: 'careers', bodyClass: 'careers', wa: c.waText, noBand: true, schema: [faqSchema(c.faqs, abs(url.careers(l)))] };
+  const p = { l, path: url.careers(l), altPath: url.careers(other(l)), title: c.metaTitle, description: c.metaDesc, crumbs, section: 'careers', bodyClass: 'careers', wa: c.waText, noBand: true, schema: [faqSchema(c.faqs, abs(url.careers(l)))], seoX: pageSeo('careers', l), extraScript: `/assets/js/careers.js?v=${CAREERS_JS_VERSION}` };
   const checks = list => `<ul class="check-list">${list.map(x => `<li>${icon('check', 'icon icon-sm')}<span>${esc(x)}</span></li>`).join('')}</ul>`;
   const main = `
 <section class="page-hero">
@@ -1019,7 +953,7 @@ ${faqHtml(c.faqs, l, 'faq')}
 function buildContact(l) {
   const t = T[l]; const c = C[l];
   const crumbs = [{ name: t.home, href: url.home(l) }, { name: t.contact, href: url.contact(l) }];
-  const p = { l, path: url.contact(l), altPath: url.contact(other(l)), title: c.contactTitleMeta, description: c.contactDescMeta, crumbs, section: 'contact', bodyClass: 'contact', webPageType: 'ContactPage', noBand: true };
+  const p = { l, path: url.contact(l), altPath: url.contact(other(l)), title: c.contactTitleMeta, description: c.contactDescMeta, crumbs, section: 'contact', bodyClass: 'contact', webPageType: 'ContactPage', noBand: true, seoX: pageSeo('contact', l) };
   const main = `
 <section class="page-hero">
   <div class="container">
@@ -1070,7 +1004,7 @@ function buildSitemap() {
   for (const e of sitemap) {
     for (const l of LANGS) {
       const loc = abs(e[l]);
-      if (seen.has(loc)) continue;
+      if (seen.has(loc) || NOINDEX.has(e[l])) continue;
       seen.add(loc);
       rows.push(`  <url>
     <loc>${loc}</loc>
@@ -1088,29 +1022,90 @@ ${rows.join('\n')}
 `;
 }
 
-/* ---------------- run ---------------- */
-for (const l of LANGS) {
-  write(l === 'en' ? 'index.html' : 'ar/index.html', buildHome(l));
-  if (l === 'en') sitemap.push({ en: '/', ar: '/ar/', l });
-  write(`${l}/services/index.html`, buildServicesHub(l));
-  for (const s of services) write(`${l}/services/${s.slug}.html`, buildService(s, l));
-  write(`${l}/blog/index.html`, buildBlogHub(l));
-  for (const a of articlesMeta) {
-    if (!articleText[l][a.slug]) throw new Error(`Missing ${l} article ${a.slug}`);
-    write(`${l}/blog/${a.slug}.html`, buildArticle(a, l));
-  }
-  write(`${l}/work/index.html`, buildWorkHub(l));
-  work.forEach((w, i) => write(`${l}/work/${w.slug}/index.html`, buildProject(w, i, l)));
-  write(`${l}/contact/index.html`, buildContact(l));
-  write(`${l}/careers/index.html`, buildCareers(l));
+/* ---------------- ABOUT (CMS, built only when published) ---------------- */
+function buildAbout(l) {
+  const t = T[l]; const a = CONTENT.about[l];
+  const intro = a.intro || {};
+  const crumbs = [{ name: t.home, href: url.home(l) }, { name: intro.title || t.nav.about, href: `/${l}/about/` }];
+  const p = { l, path: `/${l}/about/`, altPath: `/${other(l)}/about/`, title: intro.meta_title || `${intro.title} | ${t.brand}`, description: intro.meta_description || intro.text || '', crumbs, bodyClass: 'about', webPageType: 'AboutPage', seoX: pageSeo('about', l) };
+  const para = txt => String(txt || '').split(/\n{2,}/).filter(Boolean).map(x => `<p>${esc(x)}</p>`).join('');
+  const block = (k, inner) => a[k] ? `<section class="section${k === 'vision' || k === 'team' ? ' section-alt' : ''}" aria-labelledby="about-${k}"><div class="container narrow reveal"><h2 id="about-${k}">${esc(a[k].title || '')}</h2>${inner}</div></section>` : '';
+  const values = a.values ? `<section class="section section-alt" aria-labelledby="about-values"><div class="container"><div class="section-head reveal"><h2 id="about-values">${esc(a.values.title || '')}</h2></div><div class="grid grid-4">${(a.values.items || []).map(v => `<article class="benefit reveal">${icon(v.icon || 'check', 'icon icon-check')}<h3>${esc(v.title)}</h3><p>${esc(v.text)}</p></article>`).join('')}</div></div></section>` : '';
+  const team = a.team && (a.team.members || []).length ? `<section class="section" aria-labelledby="about-team"><div class="container"><div class="section-head reveal"><h2 id="about-team">${esc(a.team.title || '')}</h2></div><div class="grid grid-3">${a.team.members.map(m => `<article class="card reveal">${m.photo ? `<img src="${esc(m.photo)}" alt="${esc(m.name)}" width="${m.photo_w || 400}" height="${m.photo_h || 400}" loading="lazy" decoding="async">` : ''}<h3>${esc(m.name)}</h3><p class="tag">${esc(m.role || '')}</p>${m.bio ? `<p>${esc(m.bio)}</p>` : ''}</article>`).join('')}</div></div></section>` : '';
+  const main = `
+<section class="page-hero">
+  <div class="container">
+    ${crumbsHtml(p)}
+    <h1>${esc(intro.title || '')}</h1>
+    ${intro.text ? `<p class="page-lead">${esc(intro.text)}</p>` : ''}
+  </div>
+</section>
+${block('mission', para(a.mission && a.mission.text))}
+${block('vision', para(a.vision && a.vision.text))}
+${values}
+${team}`;
+  sitemap.push({ en: '/en/about/', ar: '/ar/about/', l });
+  return page(p, main);
 }
-write('404.html', build404());
-write('sitemap.xml', buildSitemap());
-write('robots.txt', `# NAFEER DIGITAL
+
+/* ---------------- run ---------------- */
+/** Build every page from a content object (see scripts/site/source.js). Returns { files } when collect=true. */
+function buildSite(content, { collect = false } = {}) {
+  setContent(content);
+  OUT = collect ? {} : null;
+  for (const l of LANGS) {
+    write(l === 'en' ? 'index.html' : 'ar/index.html', buildHome(l));
+    if (l === 'en') sitemap.push({ en: '/', ar: '/ar/', l });
+    write(`${l}/services/index.html`, buildServicesHub(l));
+    for (const s of services) write(`${l}/services/${s.slug}.html`, buildService(s, l));
+    write(`${l}/blog/index.html`, buildBlogHub(l));
+    for (const a of articlesMeta) {
+      if (!articleText[l][a.slug]) throw new Error(`Missing ${l} article ${a.slug}`);
+      write(`${l}/blog/${a.slug}.html`, buildArticle(a, l));
+    }
+    write(`${l}/work/index.html`, buildWorkHub(l));
+    work.forEach((w, i) => write(`${l}/work/${w.slug}/index.html`, buildProject(w, i, l)));
+    write(`${l}/contact/index.html`, buildContact(l));
+    write(`${l}/careers/index.html`, buildCareers(l));
+    if (CONTENT.about) write(`${l}/about/index.html`, buildAbout(l));
+  }
+  write('404.html', build404());
+  write('sitemap.xml', buildSitemap());
+  write('robots.txt', `# NAFEER DIGITAL
 User-agent: *
 Allow: /
 Disallow: /scripts/
+Disallow: /admin/
+Disallow: /api/
 
 Sitemap: ${BASE}/sitemap.xml
 `);
-console.log(`Built ${LANGS.length * (3 + services.length + articlesMeta.length + work.length + 3)} pages, 404, sitemap (${sitemap.length * 2 - 0} entries).`);
+  const pages = LANGS.length * (3 + services.length + articlesMeta.length + work.length + 3 + (CONTENT.about ? 1 : 0));
+  const files = OUT; OUT = null;
+  return { pages, sitemapEntries: sitemap.length * 2, files };
+}
+
+/** Remove generated pages for entries that no longer exist (e.g. unpublished in the CMS). */
+function pruneStale(content) {
+  const keep = { services: new Set(content.services.map(s => s.slug + '.html').concat('index.html')), blog: new Set(content.articlesMeta.map(a => a.slug + '.html').concat('index.html')), work: new Set(content.work.map(w => w.slug).concat('index.html')) };
+  for (const l of LANGS) {
+    for (const [dir, set] of Object.entries(keep)) {
+      const d = path.join(ROOT, l, dir);
+      if (!fs.existsSync(d)) continue;
+      for (const f of fs.readdirSync(d)) if (!set.has(f)) { fs.rmSync(path.join(d, f), { recursive: true, force: true }); console.log(`removed stale ${l}/${dir}/${f}`); }
+    }
+    const about = path.join(ROOT, l, 'about');
+    if (!content.about && fs.existsSync(about)) { fs.rmSync(about, { recursive: true, force: true }); console.log(`removed ${l}/about/`); }
+  }
+}
+
+async function main() {
+  const useDb = Boolean(process.env.SUPABASE_URL) && !process.argv.includes('--local');
+  const content = useDb ? await source.loadFromDb() : source.loadLocal();
+  const r = buildSite(content);
+  if (useDb) pruneStale(content);
+  console.log(`Built ${r.pages} pages, 404, sitemap (${r.sitemapEntries} entries) from ${useDb ? 'Supabase CMS' : 'local files'}.`);
+}
+
+module.exports = { buildSite, VERSION };
+if (require.main === module) main().catch(e => { console.error('Build failed:', e.message); process.exit(1); });

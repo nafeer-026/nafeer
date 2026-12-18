@@ -1,4 +1,13 @@
-scripts
+.vercel
+.env*
 README.md
+docs
+supabase
+scripts/admin/backup.sh
+scripts/admin/create-super-admin.js
+scripts/admin/import-content.js
+scripts/admin/test-live.js
+scripts/admin/test.js
+scripts/make_og.py
 *.ps1
 node_modules

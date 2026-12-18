@@ -1,0 +1,140 @@
+# NAFEER DIGITAL Admin — Guide
+
+The admin lives at **https://nafeerdigital.com/admin/**. It manages recruitment (vacancies and applications), the website content (pages, services, portfolio, blog, media, SEO, settings) and the team who can sign in. It is hidden from search engines (`noindex`, `X-Robots-Tag`, `robots.txt`) and every request is checked on the server: the browser never talks to the database directly.
+
+Contents: [Access](#access) · [First Super Admin](#create-the-first-super-admin) · [Inviting people](#invite-the-co-founder-and-employees) · [Roles](#roles-and-custom-permissions) · [Applications](#applications) · [Vacancies](#vacancies) · [Content](#content-pages-services-portfolio-blog) · [SEO](#seo) · [Media](#media) · [Publishing](#publishing) · [Analytics](#analytics) · [Activity log](#activity-log) · [Backups](#backups) · [Maintenance](#maintenance)
+
+---
+
+## Access
+
+- Sign in at `/admin/` with your email and password. Team members cannot sign up; they must be invited.
+- **Two-factor authentication** (authenticator app): turn it on under *My account*. Strongly recommended for everyone who can see applicant data. If someone loses their phone, the Super Admin uses *Team → Reset 2FA*.
+- **Forgot password**: the link on the sign-in page emails a reset link (only to active team members).
+- Sessions end after **60 minutes of inactivity** or **12 hours** in total. Changing your password signs out your other sessions.
+- **Lockout**: 5 wrong passwords within 15 minutes lock the account for 15 minutes.
+- Suspending, removing or changing someone's roles takes effect on their **next click**.
+
+## Create the first Super Admin
+
+The Super Admin is the owner account: it can do everything, cannot be suspended or edited by others, and there can only be one. It is created once from a computer with Node.js 18+:
+
+```bash
+git clone https://github.com/nafeer-026/nafeer.git && cd nafeer
+SUPABASE_URL=https://mjraetueckvewcrbbpts.supabase.co \
+SUPABASE_SERVICE_KEY=<secret key from Supabase → Project Settings → API Keys> \
+SITE_URL=https://nafeerdigital.com \
+node scripts/admin/create-super-admin.js owner@example.com --name "Owner Name"
+```
+
+- It prints a **temporary password once**. Sign in at `/admin/`, change it under *My account*, then turn on two-factor authentication.
+- Add `--invite` to send an invitation email instead (needs working Supabase email/SMTP; if sending fails, a one-time link is printed).
+- The script refuses to run if a Super Admin already exists. Never commit or share the secret key.
+
+## Invite the co-founder and employees
+
+*Team → Invite member*: enter the email, name and one or more roles. The person receives an email, opens the link, chooses a password (12+ characters, letters and numbers) and is signed in.
+
+- If the email cannot be sent (for example before custom SMTP is set up), the admin shows a **one-time invitation link** to send them privately. You can also set `INVITE_DELIVERY=link` in Vercel to always get links instead of emails.
+- *Resend invite* is available while the status is *Invited*.
+- **Suspend** signs them out everywhere and blocks sign-in; **Reactivate** restores access. **Remove** deletes their account (their history in the activity log stays).
+- Suggested setup: the co-founder gets the **Co-Founder** role. Give `users.manage` / `roles.manage` (team administration) only to people who truly need it: only the Super Admin can grant those.
+
+## Roles and custom permissions
+
+Permissions are deny-by-default: a member can only do what one of their roles allows. Default roles:
+
+| Role | Can |
+|---|---|
+| Co-Founder | Everything except team/role administration and the activity log (sees the team list). |
+| HR Manager | All applications (incl. CVs, export, archive/delete) and vacancies. |
+| Recruitment Assistant | Only applications **assigned to them**: view and update status/notes. No CV downloads unless granted. |
+| Marketing Manager | Services, portfolio, pages, media, SEO, analytics (with publishing). |
+| Content Editor | Write blog drafts, edit page text, upload media. **Cannot publish**: edits to live content wait for approval. |
+| Website Manager | Pages, services, portfolio and media, with publishing. |
+
+*Roles & permissions → New role* creates a custom role: tick the permissions per module (Recruitment, Website content, Media, SEO, Analytics, Settings, Team, Security). Examples:
+
+- "Recruitment Assistant + CVs": add a small role with only *Preview and download CVs* and give it to the assistant alongside their normal role.
+- Default roles cannot be deleted, but their permissions can be changed.
+- Safeguards: nobody can change their own access; a non-Super-Admin cannot change a role they hold or grant team/role management.
+
+## Applications
+
+Applications come from the careers page form (`/en/careers/`, `/ar/careers/`). Files are checked by their real content (not the file name): CV and letter as PDF/DOC/DOCX up to 3 MB, photo as JPG/PNG/WEBP up to 2 MB. They are stored in a **private** bucket and only opened through 60-second signed links; every preview/download is logged.
+
+- *Applications*: search and filter by status, vacancy, assignee, date; open one to see details, files, the status history and internal notes.
+- Status flow: New → Under review → Shortlisted → Interview → Hired / Rejected. Every change is recorded with who and when.
+- Assign an application to a team member (for Recruitment Assistants, who only see what is assigned to them).
+- *Export CSV* (needs the export permission) downloads the current filtered list; exports are logged.
+- Archive to hide old applications; delete removes the application and its files permanently.
+
+## Vacancies
+
+*Vacancies → New vacancy*: titles and texts in English and Arabic, responsibilities, requirements, positions (the choices shown in the form), type, work mode, location and an optional deadline (inclusive, Malaysia time).
+
+- Status: **Draft** (not visible) → **Published** (accepts applications) → **Closed** (applications refused) → **Archived**.
+- The careers form sends applications to the vacancy chosen in *Pages → Careers → Form → Vacancy*.
+
+## Content (pages, services, portfolio, blog)
+
+- **Pages**: homepage sections, About, Careers, Contact, overview pages, 404. Each section has English and Arabic fields side by side. Homepage/About sections can be shown, hidden and reordered by publishers. The About page appears once its *Intro* section is shown.
+- **Services / Portfolio / Blog**: create, edit, preview (English and Arabic), publish, unpublish, schedule (blog) and delete, according to your permissions. Article bodies are sanitised HTML.
+- People without publish permission can create drafts; their edits to content that is already live are saved as **changes awaiting approval** and appear on the dashboard and on *Publish* until a publisher approves or discards them.
+- Publishing a single item marks it ready; the public website changes when the site is **published** (below).
+
+## SEO
+
+*SEO* lists every page with its title and description in both languages and warns about missing, too long or too short values (titles ≤ 75 characters, descriptions 70–175). Edit per-page overrides (title, description, canonical, Open Graph, noindex). Site-wide defaults (share images, Search Console verification, author name) are in *Website settings → SEO defaults*. The sitemap, hreflang and structured data are generated automatically on publish.
+
+## Media
+
+Upload JPG, PNG, WEBP or GIF images and PDF files (checked by content) with English/Arabic alt text, replace a file in place, and see where an image is used before deleting it (deleting a used image asks for confirmation). Everything in the media library is public, so never upload private documents here.
+
+## Publishing
+
+The public website is static and fast; content from the admin goes live when the site is rebuilt.
+
+- Click **Publish to website** (top bar, or the *Publish* page). Vercel rebuilds the site from the published content in 1–2 minutes. Drafts and changes awaiting approval are not included.
+- *Publish* shows recent publishes, unpublished changes and items waiting for approval.
+- Scheduled blog posts: a daily job (00:00 UTC, 08:00 Malaysia) publishes posts whose time has come. On Vercel Pro you can make it run hourly by changing `crons` in `vercel.json`.
+- Website settings (brand, contact, footer, social links, announcement bar, tracking) also need a publish.
+
+## Analytics
+
+*Analytics* shows only real data:
+
+- **Recruitment** (always): applications per day, hiring funnel, status breakdown, per-vacancy numbers, content counts.
+- **Website traffic** appears once Google Analytics 4 is connected. Until then the page shows "Not connected" and no traffic numbers. To connect:
+  1. *Website settings → Tracking*: enter the GA4 measurement ID (`G-…`) and publish, so the site starts collecting data.
+  2. Google Cloud: create a project (or use one), enable **Google Analytics Data API**, create a **service account** and a JSON key.
+  3. Google Analytics → Admin → Property access management: add the service account email as **Viewer**.
+  4. Vercel → Settings → Environment Variables: `GA4_PROPERTY_ID` (the numeric property ID), `GA4_CLIENT_EMAIL`, `GA4_PRIVATE_KEY` (from the JSON key, keep the `\n` line breaks). Redeploy.
+
+## Activity log
+
+*Activity log* (needs `logs.view`) records sign-ins and failures, team and role changes, every application view, status change, CV download and export, content and settings changes and publishes, with who, when and details. Filter by person, action type and dates. The log is **append-only**: the database refuses edits and deletions, even from the API.
+
+## Backups
+
+- Supabase Free does not keep downloadable backups; Pro keeps daily backups. Either way, run your own regularly (weekly, and before big changes):
+
+  ```bash
+  SUPABASE_DB_URL='postgresql://postgres.<ref>:<db-password>@aws-0-<region>.pooler.supabase.com:5432/postgres' \
+    bash scripts/admin/backup.sh            # -> backups/nafeer-db-YYYY-MM-DD-HHMMSS.sql.gz
+  ```
+
+  The connection string is in Supabase → Project Settings → Database (Session pooler). Needs `pg_dump` 15+.
+- The database dump does not contain uploaded files: back up the `applicant-docs` and `public-media` buckets separately (see the note at the top of `scripts/admin/backup.sh`).
+- Backups contain applicant personal data: store them encrypted and private, delete old ones.
+- Restore: `gunzip -c backup.sql.gz | psql "$SUPABASE_DB_URL"` into a fresh project (then re-upload storage files).
+
+## Maintenance
+
+- **Monthly**: review *Team* (remove people who left), *Activity log* (unexpected sign-ins or exports), archive or delete applications you no longer need (keep only what your privacy notice allows).
+- **Code changes**: run `node scripts/build_site.js --local && node scripts/qa.js` and `node scripts/admin/test.js` before committing. After changing files in `admin/assets/`, run `node scripts/admin/build-shells.js` (Vercel also runs it on every deploy) so browsers load the new version.
+- **Full test suite** against the real project (creates and deletes temporary `hark-test+…` users and data):
+  `ADMIN_TEST_LIVE=1 SUPABASE_URL=… SUPABASE_SERVICE_KEY=… SUPABASE_ACCESS_TOKEN=… node scripts/admin/test.js`
+  (`SUPABASE_ACCESS_TOKEN` is a personal access token from supabase.com/dashboard/account/tokens, used only to remove the test rows from the append-only activity log.)
+- **Rotate secrets** (Supabase secret key, and `SESSION_SECRET` / `CRON_SECRET` if set) if one may have leaked: update them in Vercel and redeploy. Session and cron secrets that are not set are derived from the Supabase secret key, so rotating that key rotates them too. Any session secret change signs everyone out.
+- Re-importing the original site content: `node scripts/admin/import-content.js` (never overwrites anything edited in the admin).

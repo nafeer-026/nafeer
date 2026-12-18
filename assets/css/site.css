@@ -689,3 +689,19 @@ html[lang="ar"] .hero.hero-ed h1 .he-accent { font-size: .48em; line-height: 1.6
 @media (min-width: 641px) and (max-width: 1020px) {
   .grid-3 > :last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - clamp(.5rem, 1vw, .75rem)); }
 }
+
+/* Careers: online application (files, privacy notice, consent) */
+.apply-online { display: grid; gap: 1rem; }
+.apply-online[hidden] { display: none; }
+.apply-online input[type="file"] { width: 100%; padding: .7rem; border: 1.5px dashed var(--line-strong); border-radius: 12px; background: #fff; font: inherit; font-size: .9rem; }
+.privacy-notice { padding: .9rem 1rem; border-radius: 12px; background: rgba(50, 19, 27, .05); font-size: .88rem; color: var(--muted); }
+.privacy-notice p { margin: 0; }
+.privacy-notice .privacy-title { display: flex; gap: .4rem; align-items: center; margin-bottom: .3rem; font-weight: 800; color: var(--ink, inherit); }
+.consent-check { display: flex; gap: .6rem; align-items: flex-start; cursor: pointer; font-size: .92rem; }
+.consent-check input { width: 1.15rem; height: 1.15rem; margin-top: .15rem; accent-color: var(--burgundy); flex: none; }
+.hp-field { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.announce-bar { background: var(--burgundy); color: #fff; font-size: .9rem; text-align: center; padding: .5rem 0; }
+.announce-bar a { color: #fff; text-decoration: underline; }
+.footer-social { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.footer-social a { color: inherit; font-weight: 700; }
+.service-hero-photo img { width: 100%; height: auto; border-radius: 20px; }

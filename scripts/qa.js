@@ -10,8 +10,8 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const BASE = 'https://nafeerdigital.com';
 const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
-const SKIP = new Set(['scripts', 'node_modules', '.git', 'assets']);
-const ALLOWED_LATIN = new Set(['NAFEER', 'DIGITAL', 'TAKO', 'Healthcare', 'Internship', 'Digital', 'Marketing', 'Google', 'WhatsApp', 'LinkedIn', 'Instagram', 'Facebook', 'TikTok', 'Meta', 'SEO', 'PPC', 'GA4', 'Search', 'Console', 'Tag', 'Manager', 'Looker', 'Studio', 'Gmail', 'Analytics', 'English', 'Ads', 'nafeerdigital', 'gmail', 'com', 'takoflexibles', 'takointernship', 'takodigitalmarketing']);
+const SKIP = new Set(['scripts', 'node_modules', '.git', 'assets', 'admin', 'docs', 'server', 'supabase', 'api']);
+const ALLOWED_LATIN = new Set(['NAFEER', 'DIGITAL', 'TAKO', 'Healthcare', 'Internship', 'Digital', 'Marketing', 'Google', 'WhatsApp', 'LinkedIn', 'Instagram', 'Facebook', 'TikTok', 'Meta', 'SEO', 'PPC', 'GA4', 'Search', 'Console', 'Tag', 'Manager', 'Looker', 'Studio', 'Gmail', 'Analytics', 'English', 'Ads', 'nafeerdigital', 'gmail', 'com', 'takoflexibles', 'takointernship', 'takodigitalmarketing', 'PDF', 'DOC', 'DOCX', 'JPG', 'PNG', 'WEBP']);
 
 const files = [];
 (function walk(dir) {
