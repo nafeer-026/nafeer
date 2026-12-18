@@ -60,10 +60,13 @@ module.exports = {
       { q: 'What happens after I apply?', a: 'We take only a small number of interns. We contact shortlisted candidates for a short, friendly chat.' }
     ],
     formTitle: 'Apply now',
-    formIntro: 'It takes 2 minutes. Your application opens in WhatsApp or email, ready to send.',
+    formIntro: 'It takes 2 minutes. Apply online with your CV, or send your details on WhatsApp.',
     f: { name: 'Full name', email: 'Email', phone: 'WhatsApp number', country: 'Country', langs: 'Languages', lAr: 'Arabic', lEn: 'English', lBoth: 'Both', positions: 'Position(s)', positionsHint: 'Choose one or more.', why: 'Why do you want to join NAFEER DIGITAL?', whyHint: '2 to 3 sentences.', link: 'Link to previous work (optional)', method: 'Send my application by', viaWa: 'WhatsApp', viaEmail: 'Email', submit: 'Send application', required: 'required',
       errName: 'Please enter your full name.', errEmail: 'Please enter a valid email.', errPos: 'Please choose at least one position.', errWhy: 'Please write a few words (at least 20 characters).', errSummary: 'Please check the fields marked in red.',
       okWa: 'WhatsApp is opening with your application. Press send to finish.', okEmail: 'Thank you! Your application was sent.', gmail: 'Send it with Gmail', sending: 'Sending your application...', okSent: 'Thank you! Your application was sent. We will contact you soon.', errSend: 'Sorry, it could not be sent right now. Please use WhatsApp, or:', gmailTo: 'or email',
+      viaOnline: 'Online (attach my CV)', cv: 'CV', cvHint: 'PDF or Word, up to 3 MB.', letter: 'Motivation letter (optional)', letterHint: 'PDF or Word, up to 3 MB.', photo: 'Photo (optional)', photoHint: 'JPG, PNG or WEBP, up to 2 MB.', totalHint: 'All files together must be under 4 MB.',
+      consent: 'I agree that NAFEER DIGITAL may store and use my details and documents to assess my application.', privacyTitle: 'Privacy notice', privacy: 'Your details and documents are stored securely and are seen only by the NAFEER DIGITAL team members who handle recruitment. We use them only to assess your application and contact you about it. You can ask us to see or delete your application at any time by emailing nafeerdigital@gmail.com.',
+      errCv: 'Please attach your CV (PDF or Word, up to 3 MB).', errFile: 'This file type or size is not allowed.', errTotal: 'Your files are too large together. Please keep them under 4 MB.', errConsent: 'Please agree to the privacy notice.', closed: 'Applications are closed at the moment. You can still message us on WhatsApp.', okOnline: 'Thank you! Your application was received. We will contact shortlisted candidates.', errNet: 'Sorry, your application could not be sent. Please try again, or use WhatsApp.',
       hello: 'Hello NAFEER DIGITAL, I would like to apply for the internship.', subject: 'Internship application', noscript: 'Please enable JavaScript, or send your application on WhatsApp: +60 11-7006 6150.' }
   },
   ar: {
@@ -126,10 +129,13 @@ module.exports = {
       { q: 'ماذا يحدث بعد التقديم؟', a: 'نقبل عدداً قليلاً من المتدربين، ونتواصل مع المرشحين المختارين لمحادثة قصيرة وودّية.' }
     ],
     formTitle: 'قدّم الآن',
-    formIntro: 'يستغرق دقيقتين. يُفتح طلبك في واتساب أو البريد الإلكتروني جاهزاً للإرسال.',
+    formIntro: 'يستغرق دقيقتين. قدّم عبر الموقع مع سيرتك الذاتية، أو أرسل بياناتك عبر واتساب.',
     f: { name: 'الاسم الكامل', email: 'البريد الإلكتروني', phone: 'رقم واتساب', country: 'الدولة', langs: 'اللغات', lAr: 'العربية', lEn: 'الإنجليزية', lBoth: 'كلتاهما', positions: 'الوظيفة أو الوظائف', positionsHint: 'اختر وظيفة واحدة أو أكثر.', why: 'لماذا تريد الانضمام إلى نفير الرقمي؟', whyHint: 'جملتان أو ثلاث.', link: 'رابط لأعمال سابقة (اختياري)', method: 'أرسل طلبي عبر', viaWa: 'واتساب', viaEmail: 'البريد الإلكتروني', submit: 'أرسل الطلب', required: 'مطلوب',
       errName: 'يرجى كتابة اسمك الكامل.', errEmail: 'يرجى كتابة بريد إلكتروني صحيح.', errPos: 'يرجى اختيار وظيفة واحدة على الأقل.', errWhy: 'يرجى كتابة بضع كلمات (20 حرفاً على الأقل).', errSummary: 'يرجى مراجعة الحقول المعلّمة باللون الأحمر.',
       okWa: 'يُفتح واتساب الآن بطلبك. اضغط إرسال للإنهاء.', okEmail: 'شكراً لك! تم إرسال طلبك.', gmail: 'أرسله عبر Gmail', sending: 'جارٍ إرسال طلبك...', okSent: 'شكراً لك! تم إرسال طلبك، وسنتواصل معك قريباً.', errSend: 'عذراً، تعذّر الإرسال الآن. استخدم واتساب، أو:', gmailTo: 'أو راسلنا على',
+      viaOnline: 'عبر الموقع (أرفق سيرتي الذاتية)', cv: 'السيرة الذاتية', cvHint: 'ملف PDF أو مستند وورد، حتى 3 ميغابايت.', letter: 'خطاب الدافع (اختياري)', letterHint: 'ملف PDF أو مستند وورد، حتى 3 ميغابايت.', photo: 'صورة شخصية (اختياري)', photoHint: 'صورة JPG أو PNG أو WEBP، حتى 2 ميغابايت.', totalHint: 'يجب ألا يتجاوز مجموع الملفات 4 ميغابايت.',
+      consent: 'أوافق على أن تحفظ نفير الرقمي بياناتي ووثائقي وتستخدمها لتقييم طلبي.', privacyTitle: 'إشعار الخصوصية', privacy: 'تُحفظ بياناتك ووثائقك بشكل آمن، ولا يطّلع عليها إلا أعضاء فريق نفير الرقمي المسؤولون عن التوظيف. نستخدمها فقط لتقييم طلبك والتواصل معك بشأنه. يمكنك أن تطلب الاطلاع على طلبك أو حذفه في أي وقت عبر مراسلتنا على nafeerdigital@gmail.com.',
+      errCv: 'يرجى إرفاق سيرتك الذاتية (ملف PDF أو مستند وورد حتى 3 ميغابايت).', errFile: 'نوع هذا الملف أو حجمه غير مسموح.', errTotal: 'حجم الملفات معاً كبير جداً. يرجى إبقاؤه أقل من 4 ميغابايت.', errConsent: 'يرجى الموافقة على إشعار الخصوصية.', closed: 'التقديم مغلق حالياً. يمكنك مراسلتنا عبر واتساب.', okOnline: 'شكراً لك! استلمنا طلبك، وسنتواصل مع المرشحين المختارين.', errNet: 'عذراً، تعذّر إرسال طلبك. حاول مرة أخرى أو استخدم واتساب.',
       hello: 'مرحباً نفير الرقمي، أرغب في التقديم على التدريب.', subject: 'طلب تدريب', noscript: 'يرجى تفعيل جافاسكربت في المتصفح، أو أرسل طلبك عبر واتساب: ‎+60 11-7006 6150.' }
   }
 };

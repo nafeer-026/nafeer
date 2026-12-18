@@ -1,7 +1,51 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "node scripts/build_site.js && node scripts/admin/build-shells.js",
+  "outputDirectory": ".",
   "cleanUrls": true,
   "trailingSlash": true,
   "redirects": [
+    {
+      "source": "/admin/portfolio",
+      "destination": "/admin/projects/",
+      "permanent": false
+    },
+    {
+      "source": "/admin/portfolio/",
+      "destination": "/admin/projects/",
+      "permanent": false
+    },
+    {
+      "source": "/admin/blog",
+      "destination": "/admin/articles/",
+      "permanent": false
+    },
+    {
+      "source": "/admin/blog/",
+      "destination": "/admin/articles/",
+      "permanent": false
+    },
+    {
+      "source": "/admin/logs",
+      "destination": "/admin/activity/",
+      "permanent": false
+    },
+    {
+      "source": "/admin/logs/",
+      "destination": "/admin/activity/",
+      "permanent": false
+    },
+    {
+      "source": "/admin/login",
+      "destination": "/admin/",
+      "permanent": false
+    },
+    {
+      "source": "/admin/login/",
+      "destination": "/admin/",
+      "permanent": false
+    },
     {
       "source": "/en",
       "destination": "/",
@@ -76,6 +120,36 @@
       "source": "/contact",
       "destination": "/en/contact/",
       "permanent": true
+    },
+    {
+      "source": "/server/:path*",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/scripts/:path*",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/supabase/:path*",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/docs/:path*",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/package.json",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/README.md",
+      "destination": "/",
+      "permanent": false
     }
   ],
   "headers": [
@@ -108,12 +182,42 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' https://vercel.live; style-src 'self' 'unsafe-inline' https://vercel.live; img-src 'self' data: blob: https:; font-src 'self' https://vercel.live https://assets.vercel.com; connect-src 'self' https://api.web3forms.com https://vercel.live wss://ws-us3.pusher.com; frame-src https://vercel.live; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests"
+          "value": "default-src 'self'; script-src 'self' https://vercel.live https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://vercel.live; img-src 'self' data: blob: https:; font-src 'self' https://vercel.live https://assets.vercel.com; connect-src 'self' https://vercel.live wss://ws-us3.pusher.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; frame-src https://vercel.live; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests"
         }
       ]
     },
     {
-      "source": "/((?!assets/).*)",
+      "source": "/admin/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "same-origin"
+        }
+      ]
+    },
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/((?!assets/|admin/|api/).*)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -138,6 +242,25 @@
           "value": "public, max-age=86400, stale-while-revalidate=604800"
         }
       ]
+    }
+  ],
+  "functions": {
+    "api/index.js": {
+      "maxDuration": 30,
+      "memory": 1024,
+      "includeFiles": "{scripts/site/**,scripts/build_site.js}"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "/api/index?__p=:path*"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/scheduled/",
+      "schedule": "0 0 * * *"
     }
   ]
 }
