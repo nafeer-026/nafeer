@@ -60,7 +60,7 @@ const DEFAULT_SETTINGS = (T, WA, GSC) => ({
   seo_defaults: { og_image_en: '/assets/images/brand/og-en.jpg', og_image_ar: '/assets/images/brand/og-ar.jpg', google_site_verification: GSC, author_name_en: T.en.authorName, author_name_ar: T.ar.authorName },
   announcement: { enabled: false, text_en: '', text_ar: '', link_en: '', link_ar: '' },
   languages: { enabled: ['en', 'ar'], default: 'en' },
-  analytics: { vercel_web_analytics: false, ga4_measurement_id: '' }
+  analytics: { vercel_web_analytics: false, ga4_measurement_id: '', clarity_project_id: '' }
 });
 
 const fnToTpl = (fn) => fn('{name}');
@@ -186,7 +186,7 @@ function fromDb(rows, local, { now = Date.now() } = {}) {
 
   // settings (defaults from local, DB values override key by key)
   const settings = JSON.parse(JSON.stringify(L.settings));
-  for (const s of rows.settings || []) settings[s.key] = Object.assign({}, settings[s.key] || {}, asObj(s.value));
+  for (const s of (rows.settings || []).filter(x => String(x.key).charAt(0) !== '_')) settings[s.key] = Object.assign({}, settings[s.key] || {}, asObj(s.value));
   const st = settings;
   for (const [l, sfx] of [['en', '_en'], ['ar', '_ar']]) {
     T[l].brand = st.site['name' + sfx] || T[l].brand;

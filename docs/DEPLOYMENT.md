@@ -20,6 +20,11 @@ Set them for **Production** (the build needs them too, so tick Production for "B
 | `VERCEL_DEPLOY_HOOK_URL` | yes | The deploy hook URL from step 3. Without it "Publish to website" answers that publishing is not set up (changes are still saved). |
 | `CRON_SECRET` | optional (recommended) | Random string (16+ characters). When set, Vercel sends `Authorization: Bearer <CRON_SECRET>` to `/api/cron/scheduled/` and only that is accepted. If unset, see below. |
 | `GA4_PROPERTY_ID`, `GA4_CLIENT_EMAIL`, `GA4_PRIVATE_KEY` | optional | Google Analytics 4 reports inside the admin (see docs/ADMIN_GUIDE.md → Analytics). Paste the private key with its `\n` line breaks. |
+| `CLARITY_PROJECT_ID` | optional | Microsoft Clarity project ID used at build time for the tracking tag on public pages (set: `zv9qxe5dwp`). *Website settings → Tracking* overrides it; empty in both = no tag. |
+| `CLARITY_API_TOKEN` | optional | Clarity Data Export API token (Clarity → Settings → Data Export) for the Clarity panel on *Analytics*. 10 requests/day limit; results cached 6 h. |
+| `GSC_SERVICE_ACCOUNT_JSON` | optional | Google service-account JSON key (raw or base64) with Restricted access to the Search Console property, for the rankings panels. |
+| `GSC_SITE_URL` | optional | Search Console property, default `sc-domain:nafeerdigital.com` (or `https://www.nafeerdigital.com/`). |
+| `INSIGHTS_CACHE_HOURS` | optional | How long Clarity / Search Console results are saved (default 6). |
 | `VERCEL_WEB_ANALYTICS` | optional | `1` if Vercel Web Analytics is enabled (the admin then points to it). |
 | `INVITE_DELIVERY` | optional | `link` to show one-time invitation links instead of sending emails (useful before SMTP is set up). Default `email`, with automatic fallback to a link if sending fails. |
 | `SESSION_IDLE_MINUTES`, `SESSION_ABSOLUTE_MINUTES` | optional | Defaults 60 and 720. |
@@ -57,6 +62,11 @@ Apply in order (Supabase → SQL editor, or `supabase db push`). All four are al
 2. `supabase/migrations/0002_seed_roles_permissions.sql` — 37 permissions, 6 default roles, storage buckets (`applicant-docs` private, `public-media` public).
 3. `supabase/migrations/0003_service_role_grants.sql` — grants for the API role; activity log stays insert/select only.
 4. `supabase/migrations/0004_admin_runtime.sql` — sessions, rate limits, CMS/recruitment columns, reporting functions, `ON DELETE SET NULL` history links.
+
+5. `supabase/migrations/0005_vacancy_seats.sql` — available seats column for vacancies (optional; until applied, seats live in `vacancies.seo.seats`).
+6. `supabase/migrations/0006_achievements.sql` — `achievements` table, `achievements.view` / `achievements.manage` permissions (granted to Co-Founder and HR Manager), copies achievements saved before the migration from `site_settings._achievements`. Optional: the admin works without it.
+
+Migrations 0005 and 0006 are not applied yet; run them in the Supabase SQL editor when convenient. The production build also inserts the achievements permissions on its own (`scripts/admin/ensure-permissions.js`, insert-only).
 
 Content import (already done; idempotent): `node scripts/admin/import-content.js`.
 

@@ -203,6 +203,128 @@ async function offline() {
     for (const p of ['/server/:path*', '/scripts/:path*', '/supabase/:path*', '/docs/:path*', '/package.json']) assert.ok(cfg.redirects.some(r => r.source === p), p + ' is not hidden');
     assert.ok(/Disallow: \/admin\//.test(read('scripts/build_site.js')));
   });
+  await test('Clarity: tag on public pages only, CSP allows it, project ID validated', () => {
+    const site = read('assets/js/site.js'); const build = read('scripts/build_site.js');
+    assert.ok(/data-clarity/.test(site) && /https:\/\/www\.clarity\.ms\/tag\//.test(site), 'site.js loads the Clarity tag');
+    assert.ok(/clarity_project_id \|\| process\.env\.CLARITY_PROJECT_ID/.test(build), 'build reads settings then env');
+    for (const f of fs.readdirSync(path.join(ROOT, 'admin/assets'))) assert.ok(!/clarity\.ms\/tag/.test(read('admin/assets/' + f)), 'Clarity tag must not load in the admin (' + f + ')');
+    assert.ok(!/site\.js/.test(read('admin/dashboard/index.html')), 'admin shells never load the public site.js');
+    const cfg = JSON.parse(read('vercel.json')); const csp = cfg.headers.find(x => x.source === '/(.*)').headers.find(x => x.key === 'Content-Security-Policy').value;
+    assert.ok(/script-src[^;]*https:\/\/\*\.clarity\.ms/.test(csp) && /connect-src[^;]*https:\/\/\*\.clarity\.ms/.test(csp));
+    const src = read('server/routes/settings.js'); assert.ok(/clarity_project_id/.test(src) && /\[a-z0-9\]\{6,20\}/.test(src));
+  });
+  await test('Clarity: build adds data-clarity from env and leaves it out when empty', () => {
+    const { execFileSync } = require('child_process');
+    const run = env => execFileSync(process.execPath, ['-e', `const s=require('./scripts/site/source');const b=require('./scripts/build_site');const r=b.buildSite(s.loadLocal(),{collect:true});const f=r.files;const k=Object.keys(f);const html=k.filter(x=>x.endsWith('.html'));console.log(JSON.stringify({n:html.length,with:html.filter(x=>/data-clarity="zv9qxe5dwp"/.test(f[x])).length,careers:/data-clarity/.test(f['en/careers/index.html'])}))`], { cwd: ROOT, env: Object.assign({ PATH: process.env.PATH }, env) }).toString();
+    const on = JSON.parse(run({ CLARITY_PROJECT_ID: 'zv9qxe5dwp' }));
+    assert.ok(on.n > 20 && on.with === on.n && on.careers, 'every public page carries the Clarity ID: ' + JSON.stringify(on));
+    const off = JSON.parse(run({}));
+    assert.strictEqual(off.with, 0);
+  });
+  await test('Clarity export parsing: real figures only, unknown shapes stay empty', () => {
+    const I = require(path.join(ROOT, 'server/routes/integrations'));
+    const d = I.parseClarity([
+      { metricName: 'Traffic', information: [{ totalSessionCount: '100', totalBotSessionCount: '5', distantUserCount: '80', PagesPerSessionPercentage: 2 }, { totalSessionCount: '50', totalBotSessionCount: '0', distantUserCount: '40', PagesPerSessionPercentage: 1 }] },
+      { metricName: 'ScrollDepth', information: [{ averageScrollDepth: 55.55 }] },
+      { metricName: 'DeadClickCount', information: [{ sessionsCount: '12', sessionsWithMetricPercentage: 8, subTotal: '30' }] },
+      { metricName: 'RageClickCount', information: [{ sessionsCount: '2', sessionsWithMetricPercentage: 1.3, subTotal: '4' }] },
+      { metricName: 'PopularPages', information: [{ url: 'https://nafeerdigital.com/en/careers/', visitsCount: '9' }, { url: 'https://nafeerdigital.com/', visitsCount: '20' }] }
+    ]);
+    assert.strictEqual(d.sessions, 150); assert.strictEqual(d.users, 120); assert.strictEqual(d.bot_sessions, 5);
+    assert.strictEqual(d.pages_per_session, 1.67); assert.strictEqual(d.scroll_depth, 55.6);
+    assert.deepStrictEqual(d.dead_clicks, { sessions: 12, percent: 8, total: 30 }); assert.strictEqual(d.rage_clicks.total, 4);
+    assert.strictEqual(d.top_pages[0].label, 'https://nafeerdigital.com/'); assert.strictEqual(d.top_pages[0].value, 20);
+    const e = I.parseClarity(null); assert.strictEqual(e.sessions, null); assert.strictEqual(e.scroll_depth, null); assert.deepStrictEqual(e.top_pages, []);
+  });
+  await test('Clarity: daily request budget stays under the 10/day API limit; cache is used', () => {
+    const I = require(path.join(ROOT, 'server/routes/integrations'));
+    assert.ok(I.CLARITY_DAILY_BUDGET <= 9);
+    const src = read('server/routes/integrations.js');
+    assert.ok(/numOfDays=3/.test(src) && /_cache_clarity/.test(src) && /lock_until/.test(src) && /status === 429/.test(src));
+  });
+  await test('Search Console: 28-day window, service-account JWT signed with node:crypto', () => {
+    const I = require(path.join(ROOT, 'server/routes/integrations'));
+    const r = I.gscRange(new Date('2026-12-19T03:00:00Z'));
+    assert.deepStrictEqual(r, { start: '2026-11-21', end: '2026-12-18', prevStart: '2026-10-24', prevEnd: '2026-11-20' });
+    const G = require(path.join(ROOT, 'server/google'));
+    const { privateKey, publicKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+    const pem = privateKey.export({ type: 'pkcs8', format: 'pem' });
+    const json = JSON.stringify({ type: 'service_account', client_email: 'gsc@example.iam.gserviceaccount.com', private_key: pem });
+    const creds = G.parseServiceAccount(json);
+    assert.strictEqual(creds.client_email, 'gsc@example.iam.gserviceaccount.com');
+    assert.deepStrictEqual(G.parseServiceAccount(Buffer.from(json).toString('base64')), creds, 'base64 JSON accepted');
+    assert.strictEqual(G.parseServiceAccount('{"nope":1}'), null); assert.strictEqual(G.parseServiceAccount(''), null);
+    const jwt = G.signedAssertion(creds, 'https://www.googleapis.com/auth/webmasters.readonly', 1000);
+    const [hd, pl, sig] = jwt.split('.');
+    assert.ok(crypto.verify('RSA-SHA256', Buffer.from(hd + '.' + pl), publicKey, Buffer.from(sig, 'base64url')));
+    const claims = JSON.parse(Buffer.from(pl, 'base64url').toString());
+    assert.strictEqual(claims.scope, 'https://www.googleapis.com/auth/webmasters.readonly'); assert.strictEqual(claims.exp, 4600);
+  });
+  await test('Achievements: validation, categories, leaderboard', () => {
+    const Ach = require(path.join(ROOT, 'server/routes/achievements'));
+    const U = '11111111-1111-4111-8111-111111111111';
+    const ok = Ach.validate({ user_id: U, title: ' Signed client ', description: '', achieved_on: '2026-12-01', category: 'client_win', link: 'https://example.com/x', points: '25' }, false);
+    assert.strictEqual(ok.title, 'Signed client'); assert.strictEqual(ok.points, 25); assert.strictEqual(ok.link, 'https://example.com/x');
+    assert.throws(() => Ach.validate({ user_id: U, title: '', achieved_on: '2026-12-01', category: 'client_win' }, false), /Title/);
+    assert.throws(() => Ach.validate({ user_id: U, title: 'x', achieved_on: '2026-12-01', category: 'bribery' }, false), /Category/);
+    assert.throws(() => Ach.validate({ user_id: U, title: 'x', achieved_on: '2026-12-01', category: 'content', points: 5000 }, false), /Points/);
+    assert.throws(() => Ach.validate({ user_id: U, title: 'x', achieved_on: '2026-12-01', category: 'content', link: 'javascript:alert(1)' }, false));
+    assert.throws(() => Ach.validate({ user_id: 'nope', title: 'x', achieved_on: '2026-12-01', category: 'content' }, false), /Team member/);
+    assert.deepStrictEqual(Object.keys(Ach.validate({ points: null }, true)), ['points'], 'PATCH validates only fields sent');
+    assert.deepStrictEqual(Ach.CATEGORIES.slice(0, 5), ['client_win', 'content', 'lead_generation', 'certification', 'milestone']);
+    const s = Ach.summarize([
+      { user_id: 'a', points: 10, category: 'content', achieved_on: '2026-12-01' }, { user_id: 'b', points: 30, category: 'client_win', achieved_on: '2026-12-03' },
+      { user_id: 'a', points: 10, category: 'content', achieved_on: '2026-12-05' }, { user_id: 'c', points: null, category: 'milestone', achieved_on: '2026-11-05' }
+    ], [{ id: 'a', full_name: 'Aisha' }, { id: 'b', email: 'b@x.com' }]);
+    assert.deepStrictEqual(s.map(x => [x.rank, x.name, x.count, x.points]), [[1, 'b@x.com', 1, 30], [2, 'Aisha', 2, 20], [3, 'Former member', 1, 0]]);
+    assert.strictEqual(s[1].latest, '2026-12-05'); assert.deepStrictEqual(s[1].by_category, { content: 2 });
+  });
+  await test('Achievements RBAC: managers write, viewers read all, everyone else only their own; audited', () => {
+    const { routes: rs } = require(path.join(ROOT, 'server/router'));
+    const find = (m, p) => rs.find(r => r.method === m && r.re.test(p));
+    const id = '/api/admin/achievements/11111111-1111-4111-8111-111111111111';
+    for (const [m, p] of [['POST', '/api/admin/achievements'], ['PATCH', id], ['DELETE', id]]) {
+      const r = find(m, p); assert.ok(r, m + ' route'); assert.deepStrictEqual(r.opts.perm.slice().sort(), ['achievements.manage', 'users.manage']);
+    }
+    const g = find('GET', '/api/admin/achievements'); assert.ok(g.opts.auth && g.opts.perm.includes('achievements.view'));
+    const src = read('server/routes/achievements.js');
+    assert.ok(/if \(!all\) filter\.user = ctx\.user\.id/.test(src), 'employees are scoped to their own rows');
+    for (const a of ['achievement.create', 'achievement.update', 'achievement.delete']) assert.ok(src.includes(`'${a}'`), a + ' audited');
+    const mig = read('supabase/migrations/0006_achievements.sql');
+    assert.ok(/create table if not exists public\.achievements/.test(mig) && /_achievements/.test(mig) && /achievements\.manage/.test(mig) && /enable row level security/.test(mig));
+    const P = require(path.join(ROOT, 'scripts/admin/ensure-permissions'));
+    assert.deepStrictEqual(P.PERMISSIONS.map(p => p.key), ['achievements.view', 'achievements.manage']);
+  });
+  await test('Achievements JSON store (no migration): create, edit, delete with optimistic concurrency', async () => {
+    const sb = require(path.join(ROOT, 'server/supabase'));
+    const Ach = require(path.join(ROOT, 'server/routes/achievements'));
+    const mem = { row: null, conflicts: 1 }; const orig = Object.assign({}, sb.db);
+    let tick = 0; const stamp = () => new Date(Date.UTC(2026, 0, 1, 0, 0, ++tick)).toISOString();
+    sb.db.select = async (t, p, o) => { assert.strictEqual(t, 'site_settings'); const r = mem.row ? { value: JSON.parse(JSON.stringify(mem.row.value)), updated_at: mem.row.updated_at } : null; return o && o.single ? r : (r ? [r] : []); };
+    sb.db.insert = async (t, rows) => { if (mem.row) { const e = new Error('dup'); e.status = 409; throw e; } mem.row = { value: rows[0].value, updated_at: stamp() }; return []; };
+    sb.db.update = async (t, f, patch) => {
+      if (mem.conflicts-- > 0) { mem.row.updated_at = stamp(); return []; } // someone else saved in between
+      if (f.updated_at !== `eq.${mem.row.updated_at}`) return [];
+      mem.row = { value: patch.value, updated_at: stamp() }; return [mem.row];
+    };
+    try {
+      Ach._setTableMode(false);
+      const a = await Ach.store.create({ user_id: 'u1', title: 'One', achieved_on: '2026-12-02', category: 'content', points: 5 });
+      const b = await Ach.store.create({ user_id: 'u2', title: 'Two', achieved_on: '2026-11-02', category: 'milestone', points: null });
+      assert.strictEqual(mem.row.value.items.length, 2, 'second write survived a concurrent update');
+      assert.deepStrictEqual((await Ach.store.list({ month: '2026-12' })).map(x => x.title), ['One']);
+      assert.deepStrictEqual((await Ach.store.list({ user: 'u2' })).map(x => x.title), ['Two']);
+      const e = await Ach.store.update(a.id, { title: 'One!' }); assert.strictEqual(e.title, 'One!');
+      await Ach.store.remove(b.id); assert.deepStrictEqual((await Ach.store.list({})).map(x => x.id), [a.id]);
+      await assert.rejects(Ach.store.remove(b.id), /not found/);
+    } finally { Object.assign(sb.db, orig); Ach._setTableMode(null); }
+  });
+  await test('internal site_settings keys are hidden from Website settings and the site build', () => {
+    assert.ok(/charAt\(0\) !== '_'/.test(read('server/routes/settings.js')));
+    assert.ok(/charAt\(0\) !== '_'/.test(read('scripts/site/source.js')));
+    const kv = require(path.join(ROOT, 'server/kv'));
+    assert.ok(kv.isInternal('_cache_gsc') && !kv.isInternal('analytics'));
+  });
   await test('no secrets committed', () => {
     const files = require('child_process').execSync('git ls-files', { cwd: ROOT }).toString().split('\n').filter(f => /\.(js|json|sql|md|html|sh)$/.test(f) && f !== 'scripts/admin/test.js'); // this file holds the patterns themselves
     for (const f of files) {

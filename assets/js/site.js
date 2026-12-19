@@ -191,4 +191,12 @@
     var gs = document.createElement('script'); gs.async = true; gs.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(ga);
     document.head.appendChild(gs);
   }
+
+  /* ---------- Microsoft Clarity (only when a project ID is configured) ---------- */
+  var cl = document.body && document.body.getAttribute('data-clarity');
+  if (cl && /^[a-z0-9]{6,20}$/i.test(cl)) {
+    window.clarity = window.clarity || function () { (window.clarity.q = window.clarity.q || []).push(arguments); };
+    var cs = document.createElement('script'); cs.async = true; cs.src = 'https://www.clarity.ms/tag/' + encodeURIComponent(cl);
+    document.head.appendChild(cs);
+  }
 })();

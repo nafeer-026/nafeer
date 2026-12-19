@@ -238,9 +238,11 @@
 
       var ga = S.analytics || {};
       var gaId = inp(ga.ga4_measurement_id, { placeholder: 'G-XXXXXXXXXX' }); var vwa = A.check('Vercel Web Analytics is enabled for this project', ga.vercel_web_analytics);
-      panel('analytics', 'Tracking', 'Adds the Google Analytics 4 tag to every public page on the next publish. Reports inside the admin need the server credentials described on the Analytics page.',
-        h('div', null, A.field('GA4 measurement ID', gaId), h('div', { class: 'field' }, vwa.el)),
-        function () { return { ga4_measurement_id: gaId.value.trim(), vercel_web_analytics: vwa.input.checked }; });
+      var envClarity = (r.env && r.env.clarity_project_id) || '';
+      var clId = inp(ga.clarity_project_id, { placeholder: envClarity || 'e.g. zv9qxe5dwp' });
+      panel('analytics', 'Tracking', 'Adds the Google Analytics 4 tag and the Microsoft Clarity tag to every public page (never the admin) on the next publish. Reports inside the admin need the server credentials described on the Analytics page.',
+        h('div', null, A.field('GA4 measurement ID', gaId), A.field('Microsoft Clarity project ID', clId, envClarity ? 'Leave empty to use the server default (' + envClarity + '). Find it in Clarity → Settings → Overview.' : 'The short code from Clarity → Settings → Overview. Empty = no Clarity tag.'), h('div', { class: 'field' }, vwa.el)),
+        function () { return { ga4_measurement_id: gaId.value.trim(), clarity_project_id: clId.value.trim(), vercel_web_analytics: vwa.input.checked }; });
 
       body.appendChild(h('section', { class: 'panel' }, h('h2', null, 'Languages'), h('p', null, 'The website is published in English (default, at /) and Arabic (right-to-left, at /ar/). Every page exists in both languages, so both stay enabled.')));
     }).catch(function (e) { errorBox(body, e); });
@@ -251,7 +253,8 @@
   A.pages.analytics = function (root) {
     var q = A.qs(); var days = Number(q.days || 90);
     var range = A.select([30, 90, 180, 365].map(function (d) { return { value: d, label: 'Last ' + d + ' days' }; }), days, { 'aria-label': 'Period' });
-    root.appendChild(A.head('Analytics', 'Real figures only: recruitment from the database, website traffic from Google Analytics when connected.', [range]));
+    root.appendChild(A.head('Analytics', 'Real figures only: recruitment from the database, website behaviour from Microsoft Clarity, search rankings from Google Search Console and traffic from Google Analytics when connected.', [range]));
+    if (A.can('analytics.view')) { root.appendChild(A.claritySection()); root.appendChild(A.gscSection()); }
     var body = h('div', null, loading()); root.appendChild(body);
     range.addEventListener('change', function () { days = Number(range.value); A.setQs({ days: days }, true); load(); });
     function load() {
@@ -304,6 +307,176 @@
         h('div', null, h('h3', null, 'Top pages'), A.bars(g.top_pages.map(function (x) { return { label: x.path, value: x.views }; }))),
         h('div', null, h('h3', null, 'Traffic sources'), A.bars(g.channels.map(function (x) { return { label: x.channel, value: x.sessions }; }), { alt: true }))));
       return p;
+    }
+    load();
+  };
+
+  /* ================= MICROSOFT CLARITY + GOOGLE SEARCH CONSOLE (shared by Analytics and SEO) ================= */
+  function fmt(n) { return n === null || n === undefined ? '—' : Number(n).toLocaleString('en-GB'); }
+  function kpi(k, v, sub) { return h('div', { class: 'card' }, h('div', { class: 'k' }, k), h('div', { class: 'v' }, v), sub ? h('div', { class: 'hint' }, sub) : null); }
+  function delta(cur, prev, lowerIsBetter) {
+    if (prev === null || prev === undefined || cur === null || cur === undefined || !prev) return null;
+    var d = (cur - prev) / prev * 100; var good = lowerIsBetter ? d < 0 : d > 0;
+    return (d > 0 ? '▲ ' : d < 0 ? '▼ ' : '') + Math.abs(d).toFixed(1) + '% vs previous 28 days' + (Math.abs(d) >= 0.05 ? (good ? ' (better)' : ' (worse)') : '');
+  }
+  function updatedLine(r, label) {
+    return h('p', { class: 'hint' }, (r.fetched_at ? 'Updated ' + A.dateTime(r.fetched_at) : 'Not fetched yet') + ' · saved for ' + (r.cache_hours || 6) + ' h' + (label ? ' · ' + label : ''));
+  }
+  function section(title, loader) {
+    var badge = h('span', { class: 'badge' }, '…');
+    var refresh = h('button', { type: 'button', class: 'btn btn-sm', onclick: function () { load(true); } }, 'Refresh');
+    var box = h('div', null, loading());
+    var el = h('section', { class: 'panel' }, h('div', { class: 'panel-head' }, h('h2', null, title), h('div', { class: 'btn-row' }, badge, refresh)), box);
+    function load(force) { A.clear(box).appendChild(loading()); refresh.disabled = true; loader(force, box, badge).catch(function (e) { errorBox(box, e); }).finally(function () { refresh.disabled = false; }); }
+    load(false);
+    return el;
+  }
+  function setBadge(b, ok, text) { b.className = 'badge' + (ok ? ' b-active' : ''); b.textContent = text; }
+
+  A.claritySection = function () {
+    return section('Microsoft Clarity · last 3 days', function (force, box, badge) {
+      return A.api('GET', '/api/admin/insights/clarity', undefined, { params: { refresh: force ? 1 : '' } }).then(function (r) {
+        A.clear(box);
+        var open = h('a', { class: 'btn btn-sm', href: r.dashboard_url, target: '_blank', rel: 'noopener' }, 'Open Clarity ↗');
+        if (!r.connected) {
+          setBadge(badge, false, r.tracking ? 'Tracking on · reports not connected' : 'Not connected');
+          box.appendChild(h('div', { class: 'notice' }, h('strong', null, r.tracking ? 'The Clarity tag is on the website (project ' + r.project_id + '). ' : 'Clarity is not set up. '), 'Numbers appear here once the Data Export token is configured. Recordings and heatmaps are always available in Clarity itself.'));
+          box.appendChild(h('ol', null,
+            r.tracking ? null : h('li', null, 'Website settings → Tracking: enter the Clarity project ID, then Publish.'),
+            h('li', null, 'In Clarity → Settings → Data Export → Generate new API token (project admins only).'),
+            h('li', null, 'In Vercel → Project → Settings → Environment Variables, add CLARITY_API_TOKEN (Production) and redeploy.')));
+          box.appendChild(h('div', { class: 'btn-row' }, open));
+          return;
+        }
+        setBadge(badge, !r.error || r.data, r.error && !r.data ? 'Error' : 'Connected');
+        if (r.error) box.appendChild(h('div', { class: 'notice ' + (r.data ? 'warn' : 'error') }, r.error + (r.data ? ' Showing the last saved figures.' : '')));
+        if (r.note) box.appendChild(h('div', { class: 'notice' }, r.note));
+        var d = r.data;
+        if (!d) { box.appendChild(h('div', { class: 'btn-row' }, open)); return; }
+        var clickLine = function (c) { return c ? fmt(c.sessions) + ' sessions' + (c.percent !== null ? ' (' + c.percent + '%)' : '') : '—'; };
+        box.appendChild(h('div', { class: 'cards' },
+          kpi('Sessions', fmt(d.sessions), d.bot_sessions ? fmt(d.bot_sessions) + ' bot sessions excluded' : null),
+          kpi('Users', fmt(d.users)),
+          kpi('Pages per session', d.pages_per_session === null ? '—' : String(d.pages_per_session)),
+          kpi('Scroll depth', d.scroll_depth === null ? '—' : d.scroll_depth + '%', 'Average'),
+          kpi('Dead clicks', clickLine(d.dead_clicks), d.dead_clicks && d.dead_clicks.total !== null ? fmt(d.dead_clicks.total) + ' clicks' : null),
+          kpi('Rage clicks', clickLine(d.rage_clicks), d.rage_clicks && d.rage_clicks.total !== null ? fmt(d.rage_clicks.total) + ' clicks' : null)));
+        if (d.engagement) box.appendChild(h('p', { class: 'hint' }, 'Engagement time: ' + fmt(d.engagement.active_seconds) + ' s active of ' + fmt(d.engagement.total_seconds) + ' s total (per Clarity).'));
+        box.appendChild(h('div', { class: 'grid-2' },
+          h('div', null, h('h3', null, 'Top pages'), d.top_pages.length ? A.bars(d.top_pages.map(function (x) { return { label: x.label.replace(/^https?:\/\/[^/]+/, '') || '/', value: x.value }; })) : h('div', { class: 'empty' }, 'No page data yet.')),
+          h('div', null, h('h3', null, 'Referrers'), d.referrers.length ? A.bars(d.referrers.map(function (x) { return { label: x.label, value: x.value }; }), { alt: true }) : h('div', { class: 'empty' }, 'No referrer data yet.'))));
+        box.appendChild(updatedLine(r, 'Clarity API requests today: ' + r.calls_today + ' of ' + r.daily_budget));
+        box.appendChild(h('div', { class: 'btn-row' }, open));
+      });
+    });
+  };
+
+  A.gscSection = function () {
+    return section('Google Search rankings · last 28 days', function (force, box, badge) {
+      return A.api('GET', '/api/admin/insights/search-console', undefined, { params: { refresh: force ? 1 : '' } }).then(function (r) {
+        A.clear(box);
+        var open = h('a', { class: 'btn btn-sm', href: r.console_url, target: '_blank', rel: 'noopener' }, 'Open Search Console ↗');
+        if (!r.connected) {
+          setBadge(badge, false, 'Not connected');
+          box.appendChild(h('div', { class: 'notice' }, h('strong', null, r.key_invalid ? 'The service-account key in GSC_SERVICE_ACCOUNT_JSON could not be read. ' : 'Connect Google Search Console to see clicks, impressions and positions here. '), 'No numbers are shown until real data is available.'));
+          box.appendChild(h('ol', null,
+            h('li', null, 'Google Cloud console: create (or reuse) a service account, enable the “Google Search Console API”, and create a JSON key.'),
+            h('li', null, 'Search Console → Settings → Users and permissions → Add user: the service account email, permission Restricted.'),
+            h('li', null, 'Vercel → Environment Variables: GSC_SERVICE_ACCOUNT_JSON = the whole JSON key (or its base64), and GSC_SITE_URL = ' + r.site_url + ' (or https://www.nafeerdigital.com/ for a URL-prefix property). Redeploy.')));
+          box.appendChild(h('div', { class: 'btn-row' }, open));
+          return;
+        }
+        setBadge(badge, !r.error || r.data, r.error && !r.data ? 'Error' : 'Connected');
+        if (r.error) box.appendChild(h('div', { class: 'notice ' + (r.data ? 'warn' : 'error') }, r.error + (r.data ? ' Showing the last saved figures.' : '')));
+        var d = r.data;
+        if (!d) { box.appendChild(h('p', { class: 'hint' }, 'Service account: ' + r.service_account_email)); box.appendChild(h('div', { class: 'btn-row' }, open)); return; }
+        var t = d.totals, p = d.previous || {};
+        box.appendChild(h('div', { class: 'cards' },
+          kpi('Clicks', fmt(t.clicks), delta(t.clicks, p.clicks)),
+          kpi('Impressions', fmt(t.impressions), delta(t.impressions, p.impressions)),
+          kpi('CTR', (t.ctr || 0) + '%', delta(t.ctr, p.ctr)),
+          kpi('Average position', t.position === null || t.position === undefined ? '—' : String(t.position), delta(t.position, p.position, true))));
+        if (d.daily.length) box.appendChild(A.lineChart(d.daily.map(function (x) { return { v: x.clicks, label: A.date(x.day).replace(/ \d{4}$/, '') }; }), { label: 'Clicks per day', height: 150 }));
+        var pos = function (x) { return h('strong', null, String(x.position)); };
+        box.appendChild(h('div', { class: 'grid-2' },
+          h('div', null, h('h3', null, 'Top queries'), A.table([
+            { label: 'Query', key: 'query' }, { label: 'Position', render: pos }, { label: 'Clicks', render: function (x) { return fmt(x.clicks); } }, { label: 'Impr.', render: function (x) { return fmt(x.impressions); } }, { label: 'CTR', render: function (x) { return x.ctr + '%'; } }
+          ], d.queries, { empty: 'No queries in this period yet.' })),
+          h('div', null, h('h3', null, 'Top pages'), A.table([
+            { label: 'Page', render: function (x) { return h('a', { href: x.page, target: '_blank', rel: 'noopener' }, x.page.replace(/^https?:\/\/[^/]+/, '') || '/'); } }, { label: 'Position', render: pos }, { label: 'Clicks', render: function (x) { return fmt(x.clicks); } }, { label: 'Impr.', render: function (x) { return fmt(x.impressions); } }
+          ], d.pages, { empty: 'No pages in this period yet.' }))));
+        box.appendChild(updatedLine(r, d.range.start + ' to ' + d.range.end + ' · ' + r.site_url));
+        box.appendChild(h('div', { class: 'btn-row' }, open));
+      });
+    });
+  };
+
+  /* ================= ACHIEVEMENTS ================= */
+  A.pages.achievements = function (root) {
+    var q = A.qs(); var state = { data: null };
+    var userSel = A.select([{ value: '', label: 'All team members' }], q.user || '', { 'aria-label': 'Team member' });
+    var monthIn = A.input(q.month || '', { type: 'month', 'aria-label': 'Month' });
+    var catSel = A.select([{ value: '', label: 'All categories' }], q.category || '', { 'aria-label': 'Category' });
+    var addBtn = h('button', { type: 'button', class: 'btn btn-primary', style: { display: 'none' }, onclick: function () { edit(null); } }, '+ Add achievement');
+    root.appendChild(A.head('Achievements', 'Wins, content, leads, certifications and milestones by each team member.', [addBtn]));
+    var filters = h('div', { class: 'filters' }, userSel, monthIn, catSel, h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: function () { userSel.value = ''; monthIn.value = ''; catSel.value = ''; changed(); } }, 'Clear'));
+    root.appendChild(filters);
+    var body = h('div', null, loading()); root.appendChild(body);
+    [userSel, monthIn, catSel].forEach(function (el) { el.addEventListener('change', changed); });
+    function changed() { A.setQs({ user: userSel.value, month: monthIn.value, category: catSel.value }, true); load(); }
+    function catLabel(k) { var c = (state.data ? state.data.categories : []).find(function (x) { return x.value === k; }); return c ? c.label : A.label(k); }
+    function fillSelect(sel, opts, keep) { var v = keep; A.clear(sel); opts.forEach(function (o) { var op = h('option', { value: o.value }, o.label); if (String(o.value) === String(v)) op.selected = true; sel.appendChild(op); }); }
+    function load() {
+      A.clear(body).appendChild(loading());
+      A.api('GET', '/api/admin/achievements', undefined, { params: { user: userSel.value, month: monthIn.value, category: catSel.value } }).then(function (d) {
+        state.data = d; A.clear(body);
+        addBtn.style.display = d.can.manage ? '' : 'none';
+        if (d.scope === 'all') fillSelect(userSel, [{ value: '', label: 'All team members' }].concat(d.members.map(function (m) { return { value: m.id, label: m.name + (m.status !== 'active' ? ' (' + m.status + ')' : '') }; })), userSel.value);
+        else userSel.style.display = 'none';
+        fillSelect(catSel, [{ value: '', label: 'All categories' }].concat(d.categories), catSel.value);
+        if (d.scope === 'mine') body.appendChild(h('div', { class: 'notice' }, 'You are seeing your own achievements. Managers record them for the team.'));
+        var pts = d.items.reduce(function (s, x) { return s + (x.points || 0); }, 0);
+        body.appendChild(h('div', { class: 'cards' }, kpi('Achievements', fmt(d.items.length), monthIn.value ? 'In ' + monthIn.value : 'All time'), kpi('Points', fmt(pts)), kpi('Team members with achievements', fmt(d.summary.length))));
+        body.appendChild(h('section', { class: 'panel' }, h('h2', null, d.scope === 'all' ? 'Leaderboard' : 'My summary'), h('p', { class: 'hint' }, 'Ranked by points, then number of achievements, for the filters above.'), A.table([
+          { label: '#', render: function (s) { return String(s.rank); } },
+          { label: 'Team member', render: function (s) { return h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: function () { if (d.scope === 'all') { userSel.value = s.user_id; changed(); } } }, s.name); } },
+          { label: 'Achievements', render: function (s) { return fmt(s.count); } }, { label: 'Points', render: function (s) { return fmt(s.points); } },
+          { label: 'By category', render: function (s) { return h('span', { class: 'hint' }, Object.keys(s.by_category).map(function (k) { return catLabel(k) + ' ' + s.by_category[k]; }).join(' · ')); } },
+          { label: 'Latest', render: function (s) { return A.date(s.latest); } }
+        ], d.summary, { empty: 'No achievements recorded for these filters yet.' })));
+        body.appendChild(h('section', { class: 'panel' }, h('h2', null, 'Achievements'), A.table([
+          { label: 'Date', render: function (x) { return A.date(x.achieved_on); } },
+          { label: 'Team member', key: 'user_name' },
+          { label: 'Achievement', render: function (x) { return h('div', null, h('strong', null, x.title), x.description ? h('div', { class: 'hint' }, x.description) : null, x.link ? h('a', { href: x.link, target: '_blank', rel: 'noopener noreferrer' }, 'Open link ↗') : null); } },
+          { label: 'Category', render: function (x) { return h('span', { class: 'badge' }, catLabel(x.category)); } },
+          { label: 'Points', render: function (x) { return x.points === null ? '—' : String(x.points); } },
+          { label: '', render: function (x) { return d.can.manage ? h('div', { class: 'btn-row' }, h('button', { type: 'button', class: 'btn btn-sm', onclick: function () { edit(x); } }, 'Edit'), h('button', { type: 'button', class: 'btn btn-sm btn-danger', onclick: function () { remove(x); } }, 'Delete')) : ''; } }
+        ], d.items, { empty: d.can.manage ? 'Nothing yet. Use “Add achievement” to record the first one.' : 'No achievements recorded yet.' })));
+      }).catch(function (e) { errorBox(body, e); });
+    }
+    function edit(x) {
+      var d = state.data; x = x || {};
+      var who = A.select([{ value: '', label: 'Choose a team member' }].concat(d.members.filter(function (m) { return m.status === 'active' || m.id === x.user_id; }).map(function (m) { return { value: m.id, label: m.name }; })), x.user_id || userSel.value || '');
+      var title = A.input(x.title, { maxlength: '160' });
+      var desc = A.textarea(x.description, { rows: 3, maxlength: '2000' });
+      var date = A.input(x.achieved_on || new Date().toISOString().slice(0, 10), { type: 'date' });
+      var cat = A.select(d.categories, x.category || 'client_win');
+      var link = A.input(x.link, { type: 'url', placeholder: 'https://… (optional)' });
+      var points = A.input(x.points === null || x.points === undefined ? '' : x.points, { type: 'number', min: '0', max: '1000', placeholder: 'Optional' });
+      A.modal({ title: x.id ? 'Edit achievement' : 'Add achievement', body: h('div', null,
+        A.field('Team member', who), A.field('Title', title, 'For example: “Signed Al Noor Clinic (SEO retainer)”.'), A.field('Description', desc),
+        h('div', { class: 'grid-2' }, A.field('Date', date), A.field('Category', cat)), h('div', { class: 'grid-2' }, A.field('Link', link), A.field('Points', points, '0–1000, optional. Used for the leaderboard.'))),
+        actions: [{ label: 'Cancel' }, { label: x.id ? 'Save changes' : 'Add achievement', kind: 'btn-primary', onClick: function (close) {
+          var payload = { user_id: who.value, title: title.value, description: desc.value, achieved_on: date.value, category: cat.value, link: link.value.trim(), points: points.value === '' ? null : Number(points.value) };
+          (x.id ? A.api('PATCH', '/api/admin/achievements/' + x.id, payload) : A.api('POST', '/api/admin/achievements', payload)).then(function () { A.toast(x.id ? 'Saved.' : 'Achievement added.', 'ok'); close(); load(); }).catch(A.fail);
+          return false;
+        } }] });
+    }
+    function remove(x) {
+      A.confirm({ title: 'Delete this achievement?', text: '“' + x.title + '” for ' + x.user_name + ' will be removed. This is recorded in the activity log.', ok: 'Delete', danger: true }).then(function (ok) {
+        if (!ok) return;
+        A.api('DELETE', '/api/admin/achievements/' + x.id).then(function () { A.toast('Deleted.', 'ok'); load(); }).catch(A.fail);
+      });
     }
     load();
   };

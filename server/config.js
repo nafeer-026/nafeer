@@ -40,8 +40,15 @@ const config = {
     ga4PropertyId: env.GA4_PROPERTY_ID || '',
     ga4ClientEmail: env.GA4_CLIENT_EMAIL || '',
     ga4PrivateKey: (env.GA4_PRIVATE_KEY || '').replace(/\\n/g, '\n'),
-    vercelWebAnalytics: env.VERCEL_WEB_ANALYTICS === '1'
-  }
+    vercelWebAnalytics: env.VERCEL_WEB_ANALYTICS === '1',
+    // Microsoft Clarity: project ID (tracking script, also settable in Website settings) and Data Export API token
+    clarityProjectId: (env.CLARITY_PROJECT_ID || 'zv9qxe5dwp').trim(), // NAFEER DIGITAL's Clarity project (default)
+    clarityApiToken: (env.CLARITY_API_TOKEN || '').trim(),
+    // Google Search Console: property and service-account key (raw JSON or base64 JSON)
+    gscSiteUrl: (env.GSC_SITE_URL || 'sc-domain:nafeerdigital.com').trim(),
+    gscServiceAccountJson: env.GSC_SERVICE_ACCOUNT_JSON || ''
+  },
+  cacheHours: num(env.INSIGHTS_CACHE_HOURS, 6)
 };
 
 config.ready = () => Boolean(config.supabaseUrl && config.serviceKey && config.sessionSecret && config.sessionSecret.length >= 32);

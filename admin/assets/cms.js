@@ -297,6 +297,7 @@
   /* ================= SEO overview ================= */
   A.pages.seo = function (root) {
     root.appendChild(A.head('SEO', 'Titles, descriptions, canonical URLs, social sharing and indexing for every page. Changes go live on the next publish.'));
+    if (A.gscSection) root.appendChild(A.gscSection());
     var body = h('div', null, h('div', { class: 'loading' }, 'Loading…')); root.appendChild(body);
     A.api('GET', '/api/admin/seo').then(function (r) {
       A.clear(body);

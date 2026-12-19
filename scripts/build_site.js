@@ -17,7 +17,7 @@ const { POSITIONS } = require('./site/positions');
 
 const ROOT = path.resolve(__dirname, '..');
 const BASE = 'https://nafeerdigital.com';
-const VERSION = '5.8.0';
+const VERSION = '5.9.0'; // 5.9.0: Microsoft Clarity loader in site.js
 const CAREERS_JS_VERSION = '2.0.0'; // careers: seats + position application forms (assets/js/careers.js)
 const BUILD_DATE = '2026-12-15';
 const LANGS = ['en', 'ar'];
@@ -218,6 +218,12 @@ ${p.preloadImage ? `<link rel="preload" as="image" href="${p.preloadImage.src}"$
 </head>`;
 }
 
+/** Microsoft Clarity project ID: Website settings → Tracking, else CLARITY_PROJECT_ID at build time, else none. Public pages only (admin shells never load site.js). */
+function clarityId() {
+  const id = String((ST.analytics || {}).clarity_project_id || process.env.CLARITY_PROJECT_ID || '').trim();
+  return /^[a-z0-9]{6,20}$/i.test(id) ? id : '';
+}
+
 function header(p) {
   const t = T[p.l];
   const n = t.nav;
@@ -235,9 +241,10 @@ function header(p) {
     ? `<a class="lang-switch" href="${p.altPath}" hreflang="${other(p.l)}" lang="${other(p.l)}" aria-label="${esc(t.otherLangLabel)}">${icon('lang')}<span>${t.otherLangName}</span></a>`
     : '';
   const an = ST.analytics || {}; const ann = ST.announcement || {};
+  const clarity = clarityId();
   const annText = ann.enabled ? ann['text_' + p.l] : ''; const annLink = ann.enabled ? ann['link_' + p.l] : '';
   const annBar = annText ? `\n<div class="announce-bar" role="note"><div class="container">${annLink ? `<a href="${esc(annLink)}">${esc(annText)}</a>` : esc(annText)}</div></div>` : '';
-  return `<body class="page-${p.bodyClass || 'default'}"${an.ga4_measurement_id ? ` data-ga4="${esc(an.ga4_measurement_id)}"` : ''}>
+  return `<body class="page-${p.bodyClass || 'default'}"${an.ga4_measurement_id ? ` data-ga4="${esc(an.ga4_measurement_id)}"` : ''}${clarity ? ` data-clarity="${esc(clarity)}"` : ''}>
 <a class="skip-link" href="#main">${t.skip}</a>${annBar}
 <header class="site-header" data-header>
   <div class="container header-inner">
@@ -1245,6 +1252,8 @@ async function main() {
   if (useDb && process.env.VERCEL_ENV === 'production') {
     // The two internship position pages post to vacancies with the same slugs; create them if missing (insert-only).
     try { await require('./admin/ensure-vacancies').ensureVacancies(); } catch (e) { console.warn('Vacancies check skipped:', e.message); }
+    // Achievements permissions in the catalogue (insert-only; see scripts/admin/ensure-permissions.js)
+    try { await require('./admin/ensure-permissions').ensurePermissions(); } catch (e) { console.warn('Permissions check skipped:', e.message); }
   }
   const content = useDb ? await source.loadFromDb() : source.loadLocal();
   const r = buildSite(content);

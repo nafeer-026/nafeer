@@ -34,7 +34,7 @@
     services: 'M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2l.9-5.5-4-3.9 5.5-.8L12 3Z', projects: 'M3 6h18v12H3V6Zm0 4h18', articles: 'M5 4h14v16H5V4Zm3 4h8M8 12h8M8 16h5', media: 'M4 5h16v14H4V5Zm3 10 3-4 3 3 2-2 3 3M9 9.5a1.5 1.5 0 1 0 0 .01',
     seo: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-4-4', analytics: 'M5 20V10m7 10V4m7 16v-7', team: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-6 9c0-3.3 2.7-6 6-6s6 2.7 6 6m1-9a3 3 0 1 0 0-6m2 15c0-2.5-1.3-4.6-3-5.6', roles: 'M12 3 19 6v5.5c0 4.4-3 8-7 9-4-1-7-4.6-7-9V6l7-3Z',
     activity: 'M3 12h4l3-8 4 16 3-8h4', settings: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm8 3-2-1 .5-2.2-1.6-1.6L14.7 8 13.5 6h-3L9.3 8l-2.2-.8-1.6 1.6L6 11l-2 1 2 1-.5 2.2 1.6 1.6 2.2-.8 1.2 2h3l1.2-2 2.2.8 1.6-1.6L18 13l2-1Z',
-    publish: 'M12 16V4m0 0-5 5m5-5 5 5M4 20h16', account: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 9c0-4.4 3.6-8 8-8s8 3.6 8 8', menu: 'M4 7h16M4 12h16M4 17h16', ext: 'M14 4h6v6m0-6-9 9M18 14v6H4V6h6'
+    publish: 'M12 16V4m0 0-5 5m5-5 5 5M4 20h16', achievements: 'M8 4h8v5a4 4 0 0 1-8 0V4Zm0 2H5v1a3 3 0 0 0 3 3m8-4h3v1a3 3 0 0 1-3 3m-4 3v4m-4 3h8m-6-3h4', account: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 9c0-4.4 3.6-8 8-8s8 3.6 8 8', menu: 'M4 7h16M4 12h16M4 17h16', ext: 'M14 4h6v6m0-6-9 9M18 14v6H4V6h6'
   };
   A.icon = function (name) { return A.svg('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }, A.svg('path', { d: ICONS[name] || ICONS.pages })); };
 
@@ -295,7 +295,7 @@
     { key: 'articles', label: 'Blog', perms: ['articles.view'] }, { key: 'media', label: 'Media', perms: ['media.view'] }, { key: 'seo', label: 'SEO', perms: ['seo.edit'] },
     { key: 'publish', label: 'Publish', perms: ['pages.publish', 'services.publish', 'projects.publish', 'articles.publish', 'settings.edit'] },
     { group: 'Insights' }, { key: 'analytics', label: 'Analytics', perms: ['analytics.view', 'applications.view'] }, { key: 'activity', label: 'Activity log', perms: ['logs.view'] },
-    { group: 'Administration' }, { key: 'team', label: 'Team', perms: ['users.view', 'users.manage'] }, { key: 'roles', label: 'Roles & permissions', perms: ['roles.manage', 'users.manage'] }, { key: 'settings', label: 'Website settings', perms: ['settings.edit', 'seo.edit'] },
+    { group: 'Administration' }, { key: 'team', label: 'Team', perms: ['users.view', 'users.manage'] }, { key: 'achievements', label: 'Achievements', perms: ['dashboard.view', 'achievements.view', 'achievements.manage', 'users.view', 'users.manage'] }, { key: 'roles', label: 'Roles & permissions', perms: ['roles.manage', 'users.manage'] }, { key: 'settings', label: 'Website settings', perms: ['settings.edit', 'seo.edit'] },
     { key: 'account', label: 'My account', perms: [] }
   ];
   A.layout = function (page) {

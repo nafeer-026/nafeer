@@ -26,7 +26,11 @@ const SCHEMA = {
     google_site_verification: v.str(b.google_site_verification, 'Google site verification', { max: 100 }), author_name_en: v.str(b.author_name_en, 'Author (English)', { max: 120 }), author_name_ar: v.str(b.author_name_ar, 'Author (Arabic)', { max: 120 }) }),
   announcement: b => ({ enabled: b.enabled === true, text_en: v.str(b.text_en, 'Announcement (English)', { max: 200 }), text_ar: v.str(b.text_ar, 'Announcement (Arabic)', { max: 200 }), link_en: path_(b.link_en, 'Announcement link (English)'), link_ar: path_(b.link_ar, 'Announcement link (Arabic)') }),
   languages: b => { const en = ['en', 'ar']; const list = (Array.isArray(b.enabled) ? b.enabled : en).filter(x => en.includes(x)); if (list.length !== 2) fail(400, 'The current site design publishes every page in both English and Arabic; both languages must stay enabled.'); return { enabled: list, default: b.default === 'ar' ? 'ar' : 'en' }; },
-  analytics: b => { const id = v.str(b.ga4_measurement_id, 'GA4 measurement ID', { max: 20 }); if (id && !/^G-[A-Z0-9]{4,15}$/.test(id)) fail(400, 'GA4 measurement ID looks like G-XXXXXXX.'); return { vercel_web_analytics: b.vercel_web_analytics === true, ga4_measurement_id: id || '' }; }
+  analytics: b => {
+    const id = v.str(b.ga4_measurement_id, 'GA4 measurement ID', { max: 20 }); if (id && !/^G-[A-Z0-9]{4,15}$/.test(id)) fail(400, 'GA4 measurement ID looks like G-XXXXXXX.');
+    const cl = v.str(b.clarity_project_id, 'Clarity project ID', { max: 20 }); if (cl && !/^[a-z0-9]{6,20}$/i.test(cl)) fail(400, 'Clarity project ID is the short code in the Clarity setup snippet, e.g. zv9qxe5dwp.');
+    return { vercel_web_analytics: b.vercel_web_analytics === true, ga4_measurement_id: id || '', clarity_project_id: cl || '' };
+  }
 };
 
 module.exports = (api) => {
@@ -35,9 +39,12 @@ module.exports = (api) => {
     const defaults = source.loadLocal().settings;
     const rows = await db.select('site_settings', { select: 'key,value,updated_at,updated_by' });
     const values = JSON.parse(JSON.stringify(defaults));
-    for (const r of rows) values[r.key] = Object.assign({}, values[r.key] || {}, r.value || {});
+    const visible = rows.filter(r => r.key.charAt(0) !== '_'); // internal keys (caches, achievements) are not website settings
+    for (const r of visible) values[r.key] = Object.assign({}, values[r.key] || {}, r.value || {});
+    values.analytics = Object.assign({ clarity_project_id: '' }, values.analytics);
+    const env = require('../config').analytics;
     const services = await db.select('entries', { kind: 'eq.service', select: 'slug,title_en,status', order: 'sort_order' });
-    return { settings: values, meta: Object.fromEntries(rows.map(r => [r.key, { updated_at: r.updated_at }])), services, can: Object.fromEntries(Object.keys(SCHEMA).map(k => [k, permsFor(k).some(p => ctx.can(p))])) };
+    return { settings: values, env: { clarity_project_id: env.clarityProjectId || '' }, meta: Object.fromEntries(visible.map(r => [r.key, { updated_at: r.updated_at }])), services, can: Object.fromEntries(Object.keys(SCHEMA).map(k => [k, permsFor(k).some(p => ctx.can(p))])) };
   });
 
   api.put('/api/admin/settings/:key', { auth: true, perm: ['settings.edit', 'seo.edit'] }, async (ctx) => {

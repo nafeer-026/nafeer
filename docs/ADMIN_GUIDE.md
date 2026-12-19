@@ -111,6 +111,35 @@ The public website is static and fast; content from the admin goes live when the
   3. Google Analytics → Admin → Property access management: add the service account email as **Viewer**.
   4. Vercel → Settings → Environment Variables: `GA4_PROPERTY_ID` (the numeric property ID), `GA4_CLIENT_EMAIL`, `GA4_PRIVATE_KEY` (from the JSON key, keep the `\n` line breaks). Redeploy.
 
+### Microsoft Clarity (behaviour: recordings, heatmaps, clicks)
+
+- **Tracking**: every public page (home, services, blog, portfolio, contact, careers and both position pages, 404) loads the Clarity tag; the admin never does. The project ID comes from *Website settings → Tracking → Microsoft Clarity project ID*, or, when that is empty, from the `CLARITY_PROJECT_ID` environment variable at build time (set to NAFEER's project `zv9qxe5dwp`). Empty everywhere = no tag. A change in Website settings goes live on the next **Publish**.
+- **Report in the admin** (*Analytics → Microsoft Clarity · last 3 days*, needs `analytics.view`): sessions (bots excluded), users, pages per session, average scroll depth, dead clicks and rage clicks (sessions affected and total clicks), engagement time, top pages and referrers, plus **Open Clarity** for recordings and heatmaps.
+- It needs the Data Export token in `CLARITY_API_TOKEN` (Clarity → Settings → Data Export → Generate new API token; project admins only). Without it the panel shows "Not connected" and no numbers.
+- Clarity allows only **10 export requests per project per day**. The admin saves each result for 6 hours (`INSIGHTS_CACHE_HOURS`), uses at most 8 requests per UTC day and ignores **Refresh** when the saved copy is under 30 minutes old. If Clarity says the limit is reached, the last saved figures are shown with a note.
+
+### Google Search Console (rankings)
+
+*Analytics* and *SEO* both show **Google Search rankings · last 28 days** (needs `analytics.view` or `seo.edit`): clicks, impressions, CTR and average position (each compared with the previous 28 days), clicks per day, and the top 25 queries and top 25 pages with their average position. Data is saved for 6 hours; **Refresh** fetches again (at most every 5 minutes). Search Console data lags 1–3 days, so the window ends yesterday.
+
+Setup (one time):
+
+1. Google Cloud console → a project → *APIs & Services → Library* → enable **Google Search Console API**.
+2. *IAM & Admin → Service accounts* → create one (no roles needed) → *Keys → Add key → JSON*. Keep the file private.
+3. Search Console → the `nafeerdigital.com` property → *Settings → Users and permissions → Add user*: the service account's email, permission **Restricted**.
+4. Vercel → Environment Variables (Production): `GSC_SERVICE_ACCOUNT_JSON` = the whole JSON file contents (or the same text base64-encoded), and `GSC_SITE_URL` = `sc-domain:nafeerdigital.com` for a Domain property (the default) or `https://www.nafeerdigital.com/` for a URL-prefix property. Redeploy.
+
+If Search Console refuses access, the panel names the service account email that must be added and the property it tried.
+
+## Achievements
+
+*Achievements* (in the menu under Administration) records what each team member achieved.
+
+- **Record** (managers): **+ Add achievement** → team member, title, description, date, category (*Client win, Content, Lead generation, Certification, Milestone, Other*), optional link (https) and optional points (0–1000). **Edit** and **Delete** are on each row. Every create, edit and delete is written to the activity log (`achievement.create / update / delete`).
+- **Filter** by team member, month and category. The **Leaderboard** ranks people by points, then number of achievements, for the current filters (for example "December 2026, Client wins"), with a per-category breakdown and the latest date. Click a name to see only that person.
+- **Who can do what**: `achievements.manage` (or `users.manage`) can add, edit and delete; `achievements.view` (or `users.view`) can see everyone's; every other team member sees only their own achievements and summary. The Super Admin can do everything. On first production build the two permissions are added to *Roles & permissions* and given to **Co-Founder** and **HR Manager**; change that per role as you like.
+- **Storage**: until migration `supabase/migrations/0006_achievements.sql` is applied, achievements are kept as one JSON record in `site_settings` (key `_achievements`, never shown on the website). After the migration, the admin switches to the new `achievements` table automatically and the migration copies the existing records over.
+
 ## Activity log
 
 *Activity log* (needs `logs.view`) records sign-ins and failures, team and role changes, every application view, status change, CV download and export, content and settings changes and publishes, with who, when and details. Filter by person, action type and dates. The log is **append-only**: the database refuses edits and deletions, even from the API.
