@@ -24,6 +24,8 @@ Set them for **Production** (the build needs them too, so tick Production for "B
 | `CLARITY_API_TOKEN` | optional | Clarity Data Export API token (Clarity → Settings → Data Export) for the Clarity panel on *Analytics*. 10 requests/day limit; results cached 6 h. |
 | `GSC_SERVICE_ACCOUNT_JSON` | optional | Google service-account JSON key (raw or base64) with Restricted access to the Search Console property, for the rankings panels. |
 | `GSC_SITE_URL` | optional | Search Console property, default `sc-domain:nafeerdigital.com` (or `https://www.nafeerdigital.com/`). |
+| `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | optional | Google OAuth web client (Google Cloud project `nafeer-admin` → APIs & Services → Credentials) for *Website settings → Integrations → Connect Google* (Gmail send + Calendar/Meet for interviews). Enable the Gmail API and Google Calendar API. Authorised redirect URIs: `https://www.nafeerdigital.com/api/admin/google/callback` and `https://nafeerdigital.com/api/admin/google/callback`. Scopes: `gmail.send`, `calendar.events`, `openid`, `email`. In *testing* mode only listed test users (nafeerdigital@gmail.com) can connect and tokens expire after 7 days (the admin then shows *Reconnect Google*). The refresh token is stored AES-256-GCM-encrypted in `site_settings._google_account` with a key derived from the session secret; changing `SESSION_SECRET` / the Supabase secret key means connecting Google again. |
+| `GOOGLE_OAUTH_REDIRECT_URI` | optional | Force one redirect URI (default: the host the admin is open on, www or apex). |
 | `INSIGHTS_CACHE_HOURS` | optional | How long Clarity / Search Console results are saved (default 6). |
 | `VERCEL_WEB_ANALYTICS` | optional | `1` if Vercel Web Analytics is enabled (the admin then points to it). |
 | `INVITE_DELIVERY` | optional | `link` to show one-time invitation links instead of sending emails (useful before SMTP is set up). Default `email`, with automatic fallback to a link if sending fails. |
@@ -66,7 +68,11 @@ Apply in order (Supabase → SQL editor, or `supabase db push`). All four are al
 5. `supabase/migrations/0005_vacancy_seats.sql` — available seats column for vacancies (optional; until applied, seats live in `vacancies.seo.seats`).
 6. `supabase/migrations/0006_achievements.sql` — `achievements` table, `achievements.view` / `achievements.manage` permissions (granted to Co-Founder and HR Manager), copies achievements saved before the migration from `site_settings._achievements`. Optional: the admin works without it.
 
-Migrations 0005 and 0006 are not applied yet; run them in the Supabase SQL editor when convenient. The production build also inserts the achievements permissions on its own (`scripts/admin/ensure-permissions.js`, insert-only).
+7. `supabase/migrations/0007_assessment_stage.sql` — allows the `assessment` application status (moves overlay stages from `site_settings._application_stages` into the table), counts it in the vacancy report, adds `recruitment.interview`, `seo.view` (and `analytics.view` if missing) and the starter roles Analytics Viewer, Applications Viewer, Interviewer. Optional: without it the assessment stage is kept as an overlay and the build adds the permissions/roles.
+
+Migrations 0005, 0006 and 0007 are not applied yet; run them in the Supabase SQL editor when convenient. The production build also inserts the newer permissions (achievements, recruitment.interview, seo.view) and the starter roles on its own (`scripts/admin/ensure-permissions.js`, insert-only: existing roles are never changed).
+
+Security headers: public pages get a strict CSP with `frame-ancestors 'none'` and `X-Frame-Options: DENY`; `/admin/` has its own CSP (`script-src 'self'`, `connect-src 'self'`, `frame-src 'self' blob:`, `object-src blob:` so CVs show inline from a same-origin blob) and `X-Frame-Options: SAMEORIGIN`. Interview/assessment data is kept in `site_settings._recruitment`; email templates in `site_settings._email_templates`.
 
 Content import (already done; idempotent): `node scripts/admin/import-content.js`.
 

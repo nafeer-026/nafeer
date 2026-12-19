@@ -52,6 +52,15 @@ Permissions are deny-by-default: a member can only do what one of their roles al
 | Marketing Manager | Services, portfolio, pages, media, SEO, analytics (with publishing). |
 | Content Editor | Write blog drafts, edit page text, upload media. **Cannot publish**: edits to live content wait for approval. |
 | Website Manager | Pages, services, portfolio and media, with publishing. |
+| Analytics Viewer (starter) | Read only: dashboard, Analytics (Clarity, Search Console, recruitment reports, CSV/PDF) and the SEO overview. |
+| Applications Viewer (starter) | Read only: every application with CVs/documents, and vacancies. |
+| Interviewer (starter) | Applications assigned to them: open CVs, change status, invite to Google Meet interviews and send assessments. |
+
+The three starter roles are created once by the production build (and by migration 0007) and are then yours to change. *Roles & permissions* and *Team* show, in plain words, what each role and each member can do, so you can check before giving someone access.
+
+**Giving someone access** (for example analytics only): *Team → Invite member* (or *Edit* on an existing member) → tick the role (e.g. *Analytics Viewer*). They get an email to set a password and 2FA. Access changes apply on their next click; remove the role or suspend the member to take it away.
+
+New permissions: **recruitment.interview** (schedule interviews and send interview/assessment emails; given to Co-Founder and HR Manager) and **seo.view** (SEO overview + rankings, read only).
 
 *Roles & permissions → New role* creates a custom role: tick the permissions per module (Recruitment, Website content, Media, SEO, Analytics, Settings, Team, Security). Examples:
 
@@ -64,7 +73,19 @@ Permissions are deny-by-default: a member can only do what one of their roles al
 Applications come from the careers page form (`/en/careers/`, `/ar/careers/`). Files are checked by their real content (not the file name): CV and letter as PDF/DOC/DOCX up to 3 MB, photo as JPG/PNG/WEBP up to 2 MB. They are stored in a **private** bucket and only opened through 60-second signed links; every preview/download is logged.
 
 - *Applications*: search and filter by status, vacancy, assignee, date; open one to see details, files, the status history and internal notes.
-- Status flow: New → Under review → Shortlisted → Interview → Hired / Rejected. Every change is recorded with who and when.
+- Status flow: New → Under review → Shortlisted → **Assessment** → Interview → Hired / Rejected. Every change is recorded with who and when.
+- The application page shows the candidate's **photo** large at the top (also as thumbnails in the list), and the **CV opens inside the page** (PDF viewer). *Download* saves files straight to your computer; nothing opens in a new tab. Word files can only be downloaded.
+
+### Interviews and assessments (Google Meet + Gmail, inside the admin)
+
+One-time setup: *Website settings → Integrations → Connect Google*, sign in as **nafeerdigital@gmail.com** and allow both permissions (send email, manage calendar events). You return to the admin automatically. The page shows the connected email. While the Google app is in *testing* mode, Google ends the connection after 7 days and the admin shows **Reconnect Google** (one click, same steps). Publishing the app in Google Cloud (OAuth consent screen → Publish app) removes that limit.
+
+- **Invite to interview** (top of an application; needs *recruitment.interview*): choose date, time, time zone (default Malaysia time), duration and email language (defaults to the language the applicant used). The invitation email is written automatically from the template; edit anything, then *Create Meet & send*. The admin creates a Google Calendar event with a Google Meet link in the company calendar, puts the link into the email, sends it from Gmail and sets the status to *Interview*. The applicant receives only this email.
+- The *Interviews & assessments* panel lists each interview with **Join Meet**, *Mark completed*, *No-show*, *Notes*, *View email* and *Cancel interview* (deletes the calendar event; tell the applicant yourself). Upcoming interviews also appear at the top of *Applications* and on the *Dashboard*.
+- **Send assessment**: choose the type (Video, Social media post, Written task, Other), describe the task, set the deadline; the email is written automatically, edit and send. Status becomes *Assessment*. Mark it *Work received*, *Passed* or *Failed* when the applicant replies (their reply arrives in the Gmail inbox).
+- **Email templates**: *Website settings → Email templates* (English and Arabic, for interviews and assessments). Placeholders: `{name}` `{position}` `{date}` `{time}` `{duration}` `{meet_link}` `{type}` `{task}` `{deadline}`. Interview emails must keep `{meet_link}`. *Reset to default* restores the original text.
+- Every email sent, every interview scheduled/cancelled and every template change is in the activity log (who, to whom, when). The Google refresh token is stored encrypted (AES-256-GCM) and never shown.
+- Until migration 0007 is applied, the *Assessment* status is kept in a small settings record and shown everywhere the same way; the migration moves it into the table.
 - Assign an application to a team member (for Recruitment Assistants, who only see what is assigned to them).
 - *Export CSV* (needs the export permission) downloads the current filtered list; exports are logged.
 - Archive to hide old applications; delete removes the application and its files permanently.
@@ -74,6 +95,8 @@ Applications come from the careers page form (`/en/careers/`, `/ar/careers/`). F
 *Vacancies → New vacancy*: titles and texts in English and Arabic, responsibilities, requirements, positions (the choices shown in the form), type, work mode, location and an optional deadline (inclusive, Malaysia time).
 
 - Status: **Draft** (not visible) → **Published** (accepts applications) → **Closed** (applications refused) → **Archived**.
+- **Open / Closed switch**: in the vacancy list and at the top of each vacancy. Closed = the careers page shows “Applications closed / التقديم مغلق” in place of the form (within about a minute, no publishing needed) and the server refuses new applications.
+- **Available seats**: edit directly in the list or at the top of the vacancy (saved when you leave the field), e.g. `4–5` or `3`. Applications never change it.
 - The careers form sends applications to the vacancy chosen in *Pages → Careers → Form → Vacancy*.
 
 ## Content (pages, services, portfolio, blog)
@@ -110,6 +133,8 @@ The public website is static and fast; content from the admin goes live when the
   2. Google Cloud: create a project (or use one), enable **Google Analytics Data API**, create a **service account** and a JSON key.
   3. Google Analytics → Admin → Property access management: add the service account email as **Viewer**.
   4. Vercel → Settings → Environment Variables: `GA4_PROPERTY_ID` (the numeric property ID), `GA4_CLIENT_EMAIL`, `GA4_PRIVATE_KEY` (from the JSON key, keep the `\n` line breaks). Redeploy.
+
+**Download CSV** exports every figure on the page (recruitment, Clarity, Search Console) for Excel/Sheets; **Save as PDF** opens the print dialog with a clean report layout (choose “Save as PDF”). Members with only *seo.view* see the Search Console panel here and on *SEO* (read only).
 
 ### Microsoft Clarity (behaviour: recordings, heatmaps, clicks)
 

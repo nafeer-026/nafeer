@@ -194,6 +194,14 @@ const storage = {
     if (download) url += `&download=${encodeURIComponent(download)}`;
     return url;
   },
+  /** Many signed URLs in one call. Returns { path: url } (paths that could not be signed are left out). */
+  async signedUrls(bucket, paths, expiresIn = 600) {
+    if (!paths.length) return {};
+    const { body } = await call(storageUrl(`/object/sign/${bucket}`), { method: 'POST', headers: baseHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ expiresIn, paths }) }, 'storage.sign_many');
+    const out = {};
+    for (const x of Array.isArray(body) ? body : []) { const u = x && (x.signedURL || x.signedUrl); if (u && !x.error) out[x.path] = `${config.supabaseUrl}/storage/v1${u}`; }
+    return out;
+  },
   async download(bucket, path) {
     const res = await call(storageUrl(`/object/${bucket}/${encPath(path)}`), { method: 'GET', headers: baseHeaders(), rawResponse: true }, 'storage.download');
     if (!res.ok) throw new SupabaseError(res.status, { message: 'download failed' }, 'storage.download');

@@ -2,8 +2,9 @@
 const { db, storage } = require('../supabase');
 const { fail, jsonBody } = require('../http');
 const v = require('../validate');
+const stages = require('../stages');
 
-const STATUSES = ['new', 'under_review', 'shortlisted', 'interview', 'hired', 'rejected'];
+const STATUSES = stages.STATUSES; // new, under_review, shortlisted, assessment, interview, hired, rejected
 const VIEW = ['applications.view', 'applications.view_assigned'];
 
 function scope(ctx) {
@@ -18,17 +19,26 @@ async function loadVisible(ctx, id) {
   if (!row || (!s.all && row.assigned_to !== s.userId)) fail(404, 'Application not found.');
   return row;
 }
-function listFilters(ctx, q) {
+async function listFilters(ctx, q) {
   const s = scope(ctx);
   const p = {};
+  const and = [];
   if (!s.all) p.assigned_to = `eq.${s.userId}`;
-  if (q.status) p.status = `eq.${v.oneOf(q.status, 'status', STATUSES)}`;
+  if (q.status) {
+    const st = v.oneOf(q.status, 'status', STATUSES);
+    const ov = await stages.overlays();
+    const over = Object.keys(ov).filter(id => v.UUID_RE.test(id));
+    const withStage = over.filter(id => ov[id].stage === st);
+    const leftStage = over.filter(id => ov[id].stage !== st && ov[id].base_status === st);
+    // rows whose table status matches (minus those overlaid with another stage) plus rows overlaid with this stage
+    const base = leftStage.length ? `and(status.eq.${st},id.not.in.(${leftStage.join(',')}))` : `status.eq.${st}`;
+    and.push(withStage.length ? `or(${base},id.in.(${withStage.join(',')}))` : base);
+  }
   if (q.vacancy) p.vacancy_id = `eq.${v.uuid(q.vacancy, 'vacancy')}`;
   if (q.assigned === 'me') p.assigned_to = `eq.${ctx.user.id}`;
   else if (q.assigned === 'none' && s.all) p.assigned_to = 'is.null';
   else if (q.assigned && s.all) p.assigned_to = `eq.${v.uuid(q.assigned, 'assigned')}`;
   p.archived = q.archived === '1' ? 'eq.true' : q.archived === 'all' ? undefined : 'eq.false';
-  const and = [];
   if (q.from) and.push(`created_at.gte.${v.date(q.from, 'from')}T00:00:00+08:00`);
   if (q.to) and.push(`created_at.lte.${v.date(q.to, 'to')}T23:59:59+08:00`);
   if (and.length) p.and = `(${and.join(',')})`;
@@ -52,14 +62,25 @@ module.exports = (api) => {
     const sortable = { created_at: 1, full_name: 1, status: 1 };
     const sort = sortable[q.sort] ? q.sort : 'created_at';
     const dir = q.dir === 'asc' ? 'asc' : 'desc';
-    const p = Object.assign(listFilters(ctx, q), { select: '*', order: `${sort}.${dir}`, limit: per, offset: (page - 1) * per });
+    const p = Object.assign(await listFilters(ctx, q), { select: '*', order: `${sort}.${dir}`, limit: per, offset: (page - 1) * per });
     const { rows, count } = await db.select('admin_application_list', p, { count: true });
-    return { items: rows, total: count, page, per };
+    const items = stages.applyOverlay(rows, await stages.overlays());
+    // Photo thumbnails: short-lived signed URLs (10 minutes) for the private bucket, one storage call per page.
+    const withPhoto = items.filter(r => r.has_photo).map(r => r.id);
+    if (withPhoto.length) {
+      try {
+        const paths = await db.select('applications', { id: `in.(${withPhoto.join(',')})`, select: 'id,photo_path' });
+        const signed = await storage.signedUrls('applicant-docs', paths.map(x => x.photo_path).filter(Boolean), 600);
+        const byId = Object.fromEntries(paths.map(x => [x.id, signed[x.photo_path] || null]));
+        items.forEach(r => { if (byId[r.id]) r.photo_url = byId[r.id]; });
+      } catch (e) { console.error('photo thumbnails failed', e.message); }
+    }
+    return { items, total: count, page, per };
   });
 
   api.get('/api/admin/applications/export', { auth: true, perm: ['applications.export'] }, async (ctx) => {
-    const p = Object.assign(listFilters(ctx, ctx.query), { select: '*', order: 'created_at.desc', limit: 5000 });
-    const rows = await db.select('admin_application_list', p);
+    const p = Object.assign(await listFilters(ctx, ctx.query), { select: '*', order: 'created_at.desc', limit: 5000 });
+    const rows = stages.applyOverlay(await db.select('admin_application_list', p), await stages.overlays());
     const ids = rows.map(r => r.id);
     const extra = {};
     for (let i = 0; i < ids.length; i += 200) {
@@ -81,11 +102,34 @@ module.exports = (api) => {
     ]);
     const canDownload = ctx.can('applications.download');
     await ctx.audit('application.view', { type: 'application', id: row.id });
+    const ov = await stages.overlays();
+    const docInfo = p => p ? { ext: String(p.split('.').pop() || '').toLowerCase() } : false;
+    // The photo is shown to everyone who may see the application (it is part of the profile); 10-minute signed URL.
+    let photoUrl = null;
+    if (row.photo_path) { try { photoUrl = await storage.signedUrl('applicant-docs', row.photo_path, 600); } catch (e) { console.error('photo sign failed', e.message); } }
     return {
-      application: Object.assign({}, row, { source_ip_hash: undefined, cv_path: undefined, letter_path: undefined, photo_path: undefined,
-        documents: { cv: !!row.cv_path, letter: !!row.letter_path, photo: !!row.photo_path } }),
+      application: Object.assign({}, row, { status: stages.effective(row, ov), source_ip_hash: undefined, cv_path: undefined, letter_path: undefined, photo_path: undefined,
+        photo_url: photoUrl, documents: { cv: docInfo(row.cv_path), letter: docInfo(row.letter_path), photo: docInfo(row.photo_path) } }),
+      can_interview: ctx.can('recruitment.interview'),
       history, notes, can_download: canDownload, can_edit: ctx.can('applications.edit'), can_assign: ctx.can('applications.view') && ctx.can('applications.edit'), can_delete: ctx.can('applications.delete')
     };
+  });
+
+  /* Same-origin file proxy: the admin shows the CV inline (PDF viewer in the page) and downloads files without
+     opening new tabs. CV and letter need applications.download; the photo only needs access to the application. */
+  api.get('/api/admin/applications/:id/file/:kind', { auth: true, perm: VIEW }, async (ctx) => {
+    const kind = v.oneOf(ctx.params.kind, 'document', ['cv', 'letter', 'photo']);
+    if (kind !== 'photo' && !ctx.can('applications.download')) fail(403, 'You do not have permission to open applicant documents.');
+    const row = await loadVisible(ctx, ctx.params.id);
+    const path = row[`${kind}_path`];
+    if (!path) fail(404, 'This document was not uploaded.');
+    const buf = await storage.download('applicant-docs', path);
+    const ext = String(path.split('.').pop() || '').toLowerCase();
+    const TYPES = { pdf: 'application/pdf', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+    const download = ctx.query.download === '1';
+    const fname = `${(row.applicants.full_name || 'applicant').replace(/[^\w-]+/g, '-').slice(0, 40)}-${kind}.${ext}`;
+    if (kind !== 'photo') await ctx.audit(download ? 'application.document_download' : 'application.document_preview', { type: 'application', id: row.id }, { kind, via: 'admin' });
+    return { __raw: true, body: buf, headers: { 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Content-Disposition': `${download ? 'attachment' : 'inline'}; filename="${fname}"`, 'Cache-Control': 'private, no-store' } };
   });
 
   api.get('/api/admin/applications/:id/documents/:kind', { auth: true, perm: ['applications.download'] }, async (ctx) => {
@@ -105,9 +149,10 @@ module.exports = (api) => {
     const row = await loadVisible(ctx, ctx.params.id);
     const body = await jsonBody(ctx.req);
     const patch = {};
+    let newStatus = null;
     if (body.status !== undefined) {
       if (!ctx.can('applications.edit')) fail(403, 'You cannot change application status.');
-      patch.status = v.oneOf(body.status, 'status', STATUSES);
+      newStatus = v.oneOf(body.status, 'status', STATUSES);
     }
     if (body.assigned_to !== undefined) {
       if (!(ctx.can('applications.view') && ctx.can('applications.edit'))) fail(403, 'You cannot assign applications.');
@@ -123,11 +168,11 @@ module.exports = (api) => {
       if (!ctx.can('applications.delete')) fail(403, 'You cannot archive applications.');
       patch.archived = v.bool(body.archived, 'archived');
     }
-    if (!Object.keys(patch).length) fail(400, 'Nothing to change.');
-    await db.update('applications', { id: `eq.${row.id}` }, patch);
-    if (patch.status && patch.status !== row.status) {
-      await db.insert('application_status_history', [{ application_id: row.id, from_status: row.status, to_status: patch.status, changed_by: ctx.user.id }], { returning: false });
-      await ctx.audit('application.status', { type: 'application', id: row.id }, { from: row.status, to: patch.status });
+    if (!Object.keys(patch).length && !newStatus) fail(400, 'Nothing to change.');
+    if (Object.keys(patch).length) await db.update('applications', { id: `eq.${row.id}` }, patch);
+    if (newStatus) {
+      const r = await stages.setStatus(row, newStatus, ctx.user.id);
+      if (r.changed) await ctx.audit('application.status', { type: 'application', id: row.id }, { from: r.from, to: r.to });
     }
     if (patch.assigned_to !== undefined && patch.assigned_to !== row.assigned_to) await ctx.audit('application.assign', { type: 'application', id: row.id }, { from: row.assigned_to, to: patch.assigned_to });
     if (patch.archived !== undefined && patch.archived !== row.archived) await ctx.audit(patch.archived ? 'application.archive' : 'application.unarchive', { type: 'application', id: row.id });
@@ -155,3 +200,4 @@ module.exports = (api) => {
   });
 };
 module.exports.STATUSES = STATUSES;
+module.exports.loadVisible = loadVisible;

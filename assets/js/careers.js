@@ -24,12 +24,26 @@
     }
     return (isAr ? seatMsgs.few : seatMsgs.many).replace('{n}', raw);
   }
+  /* A closed vacancy (Admin → Vacancies → Applications: Closed) hides the form and shows "Applications closed". */
   function closeForm(slug) {
     document.querySelectorAll('[data-apply-form][data-position="' + slug + '"]').forEach(function (f) {
       f.classList.add('is-closed');
+      f.hidden = true; f.setAttribute('aria-hidden', 'true');
       var btn = f.querySelector('[data-submit]'); if (btn) btn.disabled = true;
       var card = f.closest('[data-apply-card]');
-      var note = card && card.querySelector('[data-closed-note]'); if (note) note.hidden = false;
+      if (card) card.classList.add('is-closed');
+      var note = card && card.querySelector('[data-closed-note]');
+      if (note) {
+        if (!note.querySelector('strong')) {
+          var title = document.createElement('strong');
+          title.textContent = isAr ? 'التقديم مغلق' : 'Applications closed';
+          note.insertBefore(document.createTextNode(' '), note.firstChild);
+          note.insertBefore(title, note.firstChild);
+        }
+        note.classList.add('closed-note');
+        note.hidden = false;
+      }
+      var intro = card && card.querySelector('.form-intro'); if (intro) intro.hidden = true;
     });
   }
   var badges = document.querySelectorAll('[data-seats]');

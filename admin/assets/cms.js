@@ -304,13 +304,15 @@
       var rows = r.pages.concat(r.entries);
       var warnCount = rows.filter(function (x) { return x.warnings.length; }).length;
       body.appendChild(h('div', { class: 'notice ' + (warnCount ? 'warn' : 'ok') }, warnCount ? warnCount + ' page(s) have suggestions.' : 'No issues found.', ' ', r.defaults_note));
+      var canEditSeo = A.can('seo.edit');
+      if (!canEditSeo) body.appendChild(h('div', { class: 'notice' }, 'Read-only view: you can see titles, descriptions and Google rankings. Ask someone with “Edit SEO settings” to change them.'));
       body.appendChild(A.table([
         { label: 'Page', render: function (x) { return h('div', null, h('strong', null, x.type === 'page' ? (PAGE_LABELS[x.slug] || x.slug) : x.label), h('div', { class: 'hint' }, x.type + (x.status ? ' · ' + x.status : ''))); } },
         { label: 'Title (EN)', render: function (x) { return x.en.title || '—'; } },
         { label: 'Description (EN)', render: function (x) { return h('span', { class: 'hint' }, (x.en.description || '—').slice(0, 110)); } },
         { label: 'Index', render: function (x) { return x.en.noindex || x.ar.noindex ? h('span', { class: 'badge b-closed' }, 'noindex') : 'Yes'; } },
         { label: 'Suggestions', render: function (x) { return x.warnings.length ? h('span', { class: 'hint' }, x.warnings.join('; ')) : '✓'; } }
-      ], rows, { onRow: function (x) { if (x.type === 'page') editPageSeo(x); else location.href = '/admin/' + KIND[x.type].page + '/?id=' + x.id; } }));
+      ], rows, { onRow: canEditSeo ? function (x) { if (x.type === 'page') editPageSeo(x); else location.href = '/admin/' + KIND[x.type].page + '/?id=' + x.id; } : null }));
     }).catch(function (e) { A.clear(body).appendChild(h('div', { class: 'notice error' }, e.message)); });
     function editPageSeo(x) {
       var title = { en: A.input(x.en.title || ''), ar: A.input(x.ar.title || '') }; var desc = { en: A.textarea(x.en.description || '', { rows: 3 }), ar: A.textarea(x.ar.description || '', { rows: 3 }) };

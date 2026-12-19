@@ -5,6 +5,7 @@ const config = require('../config');
 const { db } = require('../supabase');
 const { fail } = require('../http');
 const v = require('../validate');
+const stages = require('../stages');
 
 /* ---------- GA4 Data API (optional, only when credentials are configured) ---------- */
 let gaToken = { value: null, exp: 0 };
@@ -65,12 +66,13 @@ module.exports = (api) => {
       const assignedOnly = !ctx.can('applications.view');
       jobs.push((async () => {
         if (assignedOnly) {
-          const rows = await db.select('applications', { assigned_to: `eq.${ctx.user.id}`, archived: 'eq.false', select: 'status' });
-          const by = {}; rows.forEach(r => { by[r.status] = (by[r.status] || 0) + 1; });
+          const rows = await db.select('applications', { assigned_to: `eq.${ctx.user.id}`, archived: 'eq.false', select: 'id,status' });
+          const ov = await stages.overlays();
+          const by = {}; rows.forEach(r => { const s = stages.effective(r, ov); by[s] = (by[s] || 0) + 1; });
           out.cards.applications_by_status = by; out.cards.assigned_only = true;
         } else {
           const rows = await db.rpc('application_status_counts');
-          out.cards.applications_by_status = Object.fromEntries(rows.map(r => [r.status, Number(r.total)]));
+          out.cards.applications_by_status = await stages.adjustCounts(Object.fromEntries(rows.map(r => [r.status, Number(r.total)])));
           out.trend = await db.rpc('application_trends', { p_days: 30 });
           out.cards.applications_7d = out.trend.slice(-7).reduce((s, d) => s + Number(d.total), 0);
         }
@@ -95,7 +97,7 @@ module.exports = (api) => {
       const [trend, statuses, byVacancy, total] = await Promise.all([
         db.rpc('application_trends', { p_days: days }), db.rpc('application_status_counts'), db.rpc('application_vacancy_counts'), db.count('applications', {})
       ]);
-      const st = Object.fromEntries(statuses.map(s => [s.status, Number(s.total)]));
+      const st = await stages.adjustCounts(Object.fromEntries(statuses.map(s => [s.status, Number(s.total)])));
       const active = Object.values(st).reduce((a, b) => a + b, 0);
       const reached = k => k.reduce((s, x) => s + (st[x] || 0), 0);
       out.recruitment = {
@@ -103,8 +105,8 @@ module.exports = (api) => {
         by_vacancy: byVacancy.map(r => ({ ...r, total: Number(r.total), hired: Number(r.hired), shortlisted: Number(r.shortlisted) })),
         funnel: [
           { stage: 'Received', count: active },
-          { stage: 'Reviewed', count: reached(['under_review', 'shortlisted', 'interview', 'hired', 'rejected']) },
-          { stage: 'Shortlisted', count: reached(['shortlisted', 'interview', 'hired']) },
+          { stage: 'Reviewed', count: reached(['under_review', 'shortlisted', 'assessment', 'interview', 'hired', 'rejected']) },
+          { stage: 'Shortlisted', count: reached(['shortlisted', 'assessment', 'interview', 'hired']) },
           { stage: 'Interview', count: reached(['interview', 'hired']) },
           { stage: 'Hired', count: reached(['hired']) }
         ]
@@ -137,7 +139,7 @@ module.exports = (api) => {
     return { items: rows, total: count, page, per };
   });
 
-  api.get('/api/admin/seo', { auth: true, perm: ['seo.edit', 'pages.view', 'articles.view', 'services.view', 'projects.view'] }, async () => {
+  api.get('/api/admin/seo', { auth: true, perm: ['seo.edit', 'seo.view', 'pages.view', 'articles.view', 'services.view', 'projects.view'] }, async () => {
     const source = require('../../scripts/site/source');
     const [entries, blocks] = await Promise.all([
       db.select('entries', { select: 'id,kind,slug,status,title_en,title_ar,excerpt_en,excerpt_ar,seo,links,body_en', order: 'kind,sort_order', limit: 5000 }),

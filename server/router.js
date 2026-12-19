@@ -6,6 +6,7 @@
  *   perm: ['a','b']       -> any-of permission check after auth (deny by default)
  *   mfaOk: true           -> allowed while the 2FA step is still pending
  *   origin: true          -> public mutating route: Origin check only (no session)
+ *   oauthCallback: true   -> public GET that Google redirects the browser to (signed state + nonce cookie, see routes/google.js)
  */
 const config = require('./config');
 const { send, HttpError, query } = require('./http');
@@ -27,7 +28,7 @@ const api = {
   del: (p, o, h) => add('DELETE', p, o, h)
 };
 
-['auth', 'public', 'team', 'applications', 'vacancies', 'content', 'media', 'settings', 'insights', 'integrations', 'achievements', 'publish'].forEach(m => require('./routes/' + m)(api));
+['auth', 'public', 'team', 'applications', 'vacancies', 'content', 'media', 'settings', 'insights', 'integrations', 'achievements', 'publish', 'google', 'recruit'].forEach(m => require('./routes/' + m)(api));
 
 function routePath(req) {
   const u = new URL(req.url, 'http://local');

@@ -33,6 +33,7 @@
         body.appendChild(A.table([
           { label: 'Member', render: function (u) { return h('div', null, h('strong', null, u.full_name || '—'), h('div', { class: 'hint' }, u.email)); } },
           { label: 'Roles', render: function (u) { return u.is_super_admin ? h('span', { class: 'badge b-published' }, 'Super Admin') : (u.roles.map(function (x) { return x.name; }).join(', ') || h('span', { class: 'hint' }, 'No role')); } },
+          { label: 'Can access', render: function (u) { if (u.is_super_admin) return h('span', { class: 'hint' }, 'Everything'); var ps = u.permissions || [].concat.apply([], (u.roles || []).map(function (x) { return x.permissions || []; })); return ps.length ? h('span', { class: 'hint' }, A.accessSummary(ps).join(' · ')) : h('span', { class: 'hint' }, '—'); } },
           { label: 'Status', render: function (u) { return A.badge(u.status); } },
           { label: 'Last sign-in', render: function (u) { return A.dateTime(u.last_login_at); } },
           { label: 'Added', render: function (u) { return A.date(u.created_at); } },
@@ -86,12 +87,50 @@
     load();
   };
 
+  /* ================= PLAIN-LANGUAGE ACCESS SUMMARY ================= */
+  var ACCESS_LINES = [
+    { any: ['applications.view'], text: 'See every job application (profile, motivation, status)' },
+    { any: ['applications.view_assigned'], not: ['applications.view'], text: 'See only the applications assigned to them' },
+    { any: ['applications.download'], text: 'Open and download CVs, letters and photos' },
+    { any: ['applications.edit'], text: 'Change application status and add notes' },
+    { any: ['recruitment.interview'], text: 'Invite applicants to Google Meet interviews and send assessments by email' },
+    { any: ['applications.export'], text: 'Export applicants to CSV' },
+    { any: ['applications.delete'], text: 'Archive or delete applications' },
+    { any: ['vacancies.edit', 'vacancies.create', 'vacancies.publish'], text: 'Create and edit vacancies, open/close applications, change seats' },
+    { any: ['vacancies.view'], not: ['vacancies.edit', 'vacancies.create', 'vacancies.publish'], text: 'See vacancies (read only)' },
+    { any: ['analytics.view'], text: 'See Analytics: Microsoft Clarity, Google Search rankings, recruitment reports, CSV/PDF export' },
+    { any: ['seo.edit'], text: 'Edit SEO titles and descriptions' },
+    { any: ['seo.view'], not: ['seo.edit'], text: 'See the SEO overview and Google rankings (read only)' },
+    { any: ['pages.edit', 'services.edit', 'projects.edit', 'articles.edit'], text: 'Edit website content (pages, services, portfolio, blog)' },
+    { any: ['pages.publish', 'services.publish', 'projects.publish', 'articles.publish'], text: 'Publish website content' },
+    { any: ['media.upload'], text: 'Upload images to the media library' },
+    { any: ['settings.edit'], text: 'Change website settings, connect Google, edit email templates' },
+    { any: ['achievements.view', 'achievements.manage'], text: 'See (or record) team achievements' },
+    { any: ['users.view', 'users.manage'], text: 'See (or manage) the team' },
+    { any: ['roles.manage'], text: 'Create roles and change permissions' },
+    { any: ['logs.view'], text: 'Read the activity log' }
+  ];
+  A.accessSummary = function (perms) {
+    var has = function (k) { return perms.indexOf(k) > -1; };
+    var lines = ACCESS_LINES.filter(function (l) { return l.any.some(has) && !(l.not || []).some(has); }).map(function (l) { return l.text; });
+    return lines.length ? lines : ['Only their own account page'];
+  };
+  function accessGuide() {
+    return h('section', { class: 'panel' }, h('h2', null, 'Giving someone access'),
+      h('ol', null,
+        h('li', null, 'Pick a role below that matches what they should see. Ready-made: ', h('strong', null, 'Analytics Viewer'), ' (analytics + SEO, read only), ', h('strong', null, 'Applications Viewer'), ' (all applications and CVs, read only), ', h('strong', null, 'Interviewer'), ' (applications assigned to them, interviews and assessments), plus HR Manager, Co-Founder and the others.'),
+        h('li', null, 'Go to ', h('a', { href: '/admin/team/' }, 'Team'), ' → “Invite member” (or “Edit” on an existing member) and tick that role. They get an email to set their password and two-factor sign-in.'),
+        h('li', null, 'Need something else? Use “+ New role” here, tick the boxes, and check the plain-language summary before saving.')),
+      h('p', { class: 'hint' }, 'Access applies on their next click. Remove a role (or suspend the member) to take access away immediately.'));
+  }
+
   /* ================= ROLES & PERMISSIONS ================= */
   A.pages.roles = function (root) {
     var canManage = A.can('roles.manage'); var me = A.state.me;
     root.appendChild(A.head('Roles & permissions', 'A role is a named set of permissions. Members get the combined permissions of their roles.',
       canManage ? [h('button', { class: 'btn btn-primary', type: 'button', onclick: function () { editor(null); } }, '+ New role')] : null));
     if (!canManage) root.appendChild(h('div', { class: 'notice' }, 'You can view roles. Only members with “Create roles and change permissions” can change them.'));
+    root.appendChild(accessGuide());
     var body = h('div', null, loading()); root.appendChild(body);
     var perms = [];
     function load() {
@@ -99,6 +138,7 @@
         perms = res[1].permissions; A.clear(body);
         body.appendChild(A.table([
           { label: 'Role', render: function (r) { return h('div', null, h('strong', null, r.name), ' ', r.is_system ? h('span', { class: 'badge' }, 'Default') : h('span', { class: 'badge b-new' }, 'Custom'), h('div', { class: 'hint' }, r.description || '')); } },
+          { label: 'What they can do', render: function (r) { return h('ul', { class: 'access-list' }, A.accessSummary(r.permissions).map(function (t) { return h('li', null, t); })); } },
           { label: 'Permissions', render: function (r) { return r.permissions.length + ' of ' + perms.length; } },
           { label: 'Members', render: function (r) { return String(r.members); } },
           { label: '', render: function (r) { return canManage ? h('div', { class: 'btn-row' },
@@ -119,12 +159,16 @@
           var c = A.check(p.description, current.indexOf(p.key) > -1, { value: p.key, disabled: lock ? true : null });
           boxes.push(c.input); return { c: c, p: p };
         });
-        var all = readOnly ? null : h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: function () { var on = local.some(function (x) { return !x.c.input.checked && !x.c.input.disabled; }); local.forEach(function (x) { if (!x.c.input.disabled) x.c.input.checked = on; }); } }, 'Toggle all');
+        var all = readOnly ? null : h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: function () { var on = local.some(function (x) { return !x.c.input.checked && !x.c.input.disabled; }); local.forEach(function (x) { if (!x.c.input.disabled) x.c.input.checked = on; }); refreshSummary(); } }, 'Toggle all');
         return h('fieldset', null, h('legend', null, MODULE_LABELS[mod] || A.label(mod)), all, h('div', { class: 'checks' }, local.map(function (x) { return h('div', null, x.c.el, h('div', { class: 'hint mono' }, x.p.key)); })));
       });
       if (readOnly) { name.disabled = true; desc.disabled = true; }
+      var summary = h('ul', { class: 'access-list' });
+      function refreshSummary() { A.clear(summary); A.accessSummary(boxes.filter(function (b) { return b.checked; }).map(function (b) { return b.value; })).forEach(function (t) { summary.appendChild(h('li', null, t)); }); }
+      boxes.forEach(function (b) { b.addEventListener('change', refreshSummary); }); refreshSummary();
       A.modal({ title: role ? (readOnly ? role.name : 'Edit role') : 'New role', wide: true,
         body: h('div', null, h('div', { class: 'grid-2' }, A.field('Role name', name), A.field('Description', desc)),
+          h('div', { class: 'notice' }, h('strong', null, 'In plain words, members with this role can:'), summary),
           held && !me.user.is_super_admin ? h('div', { class: 'notice warn' }, 'You hold this role, so you cannot change its permissions.') : null,
           !me.user.is_super_admin && !readOnly ? h('div', { class: 'hint' }, 'Only the Super Admin can grant team and role management.') : null, sets),
         actions: readOnly ? [{ label: 'Close' }] : [{ label: 'Cancel' }, { label: role ? 'Save role' : 'Create role', kind: 'btn-primary', onClick: function (close) {
@@ -177,9 +221,77 @@
   };
 
   /* ================= WEBSITE SETTINGS ================= */
+  var GOOGLE_ERRORS = {
+    state: 'The connection took too long or the link was reused. Press “Connect Google” again.',
+    session: 'Finish the Google sign-in in the same browser where you pressed “Connect Google”, then try again.',
+    denied: 'Google access was not allowed. Press “Connect Google” and choose Allow.',
+    forbidden: 'Only members who can change website settings can connect Google.',
+    exchange: 'Google did not accept the sign-in. Try again; if it repeats, check the OAuth client in Google Cloud.',
+    scopes: 'Tick both permissions on Google’s screen (send email and manage calendar events), then try again.',
+    no_refresh: 'Google did not return a lasting connection. Remove NAFEER from myaccount.google.com → Security → Third-party access, then connect again.',
+    code: 'Google returned without a sign-in code. Try again.', google: 'Google reported an error. Try again.'
+  };
+  function integrationsPanel() {
+    var box = h('div', null, loading());
+    var el = h('section', { class: 'panel', id: 'set-integrations' }, h('div', { class: 'panel-head' }, h('div', null, h('h2', null, 'Integrations · Google account'), h('div', { class: 'hint' }, 'Sends interview invitations and assessments from Gmail and creates Google Meet links in Google Calendar.'))), box);
+    var q = A.qs();
+    if (q.google === 'connected') { A.toast('Google connected.', 'ok'); A.setQs({ google: '' }, true); }
+    if (q.google_error) { A.setQs({ google_error: '', detail: '' }, true); }
+    function load() {
+      A.clear(box).appendChild(loading());
+      A.api('GET', '/api/admin/google/status').then(function (s) {
+        A.clear(box);
+        if (q.google_error) { box.appendChild(h('div', { class: 'notice error' }, GOOGLE_ERRORS[q.google_error] || ('Google connection failed (' + q.google_error + ').'))); q.google_error = null; }
+        if (!s.configured) { box.appendChild(h('div', { class: 'notice warn' }, 'The Google sign-in keys are missing on the server (GOOGLE_OAUTH_CLIENT_ID / GOOGLE_OAUTH_CLIENT_SECRET in Vercel).')); return; }
+        var connectBtn = h('button', { type: 'button', class: 'btn btn-primary', onclick: function (e) { A.busy(e.currentTarget, A.api('GET', '/api/admin/google/connect')).then(function (r) { location.href = r.url; }).catch(A.fail); } }, s.needs_reconnect ? 'Reconnect Google' : s.connected ? 'Switch account' : 'Connect Google');
+        var disc = h('button', { type: 'button', class: 'btn btn-danger', onclick: function (e) { var b = e.currentTarget; A.confirm({ title: 'Disconnect Google?', text: 'Interview invitations and assessment emails stop until Google is connected again. Scheduled interviews stay in the calendar.', ok: 'Disconnect', danger: true }).then(function (ok) { if (ok) A.busy(b, A.api('POST', '/api/admin/google/disconnect', {})).then(function () { A.toast('Google disconnected.', 'ok'); load(); }).catch(A.fail); }); } }, 'Disconnect');
+        if (s.connected) {
+          box.appendChild(h('div', { class: 'notice ok' }, h('strong', null, 'Connected: ' + (s.email || 'Google account')), ' · since ' + A.dateTime(s.connected_at) + (s.connected_by ? ' by ' + s.connected_by : '')));
+        } else if (s.needs_reconnect) {
+          box.appendChild(h('div', { class: 'notice warn' }, h('strong', null, 'Reconnect Google. '), s.problem || '', s.email ? ' (was ' + s.email + ')' : ''));
+        } else {
+          box.appendChild(h('div', { class: 'notice' }, 'Not connected. Press “Connect Google”, sign in as nafeerdigital@gmail.com and allow both permissions. You come straight back here.'));
+        }
+        if (s.can_manage) box.appendChild(h('div', { class: 'btn-row' }, connectBtn, s.connected || s.needs_reconnect ? disc : null));
+        else box.appendChild(h('p', { class: 'hint' }, 'Only members who can change website settings can connect or disconnect Google.'));
+        box.appendChild(h('p', { class: 'hint' }, 'While the Google app is in testing mode Google ends the connection after 7 days; this page then shows “Reconnect Google”. Publishing the app in Google Cloud (OAuth consent screen → Publish) removes that limit.'));
+      }).catch(function (e) { errorBox(box, e); });
+    }
+    load();
+    return el;
+  }
+  var TPL_LABELS = { interview_en: 'Interview invitation · English', interview_ar: 'Interview invitation · Arabic', assessment_en: 'Assessment · English', assessment_ar: 'Assessment · Arabic' };
+  function templatesPanel() {
+    var box = h('div', null, loading());
+    var el = h('section', { class: 'panel', id: 'set-email-templates' }, h('div', { class: 'panel-head' }, h('div', null, h('h2', null, 'Email templates'), h('div', { class: 'hint' }, 'Used to write interview invitations and assessment emails automatically. Staff can still edit each email before sending.'))), box);
+    A.api('GET', '/api/admin/email-templates').then(function (r) {
+      A.clear(box);
+      box.appendChild(h('p', { class: 'hint' }, 'Placeholders: ', r.placeholders.map(function (p) { return h('code', { class: 'ph-tag' }, '{' + p + '}'); }), ' — {meet_link} is required in interview emails; {type}, {task} and {deadline} are for assessments.'));
+      var eds = {};
+      Object.keys(TPL_LABELS).forEach(function (k) {
+        var rtl = /_ar$/.test(k);
+        var t = r.templates[k];
+        var subj = A.input(t.subject, { maxlength: '200', dir: rtl ? 'rtl' : null }); var body = A.textarea(t.body, { rows: 12, dir: rtl ? 'rtl' : null });
+        eds[k] = { subject: subj, body: body };
+        box.appendChild(h('details', { class: 'tpl', open: k === 'interview_en' ? true : null }, h('summary', null, TPL_LABELS[k], t.customised ? h('span', { class: 'badge b-new', style: { marginLeft: '.5rem' } }, 'Customised') : h('span', { class: 'badge', style: { marginLeft: '.5rem' } }, 'Default')),
+          A.field('Subject', subj), A.field('Text', body),
+          h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: function () { subj.value = r.defaults[k].subject; body.value = r.defaults[k].body; } }, 'Reset to default')));
+      });
+      box.appendChild(h('div', { class: 'btn-row' }, h('button', { type: 'button', class: 'btn btn-primary', onclick: function (e) {
+        var out = {}; Object.keys(eds).forEach(function (k) { out[k] = { subject: eds[k].subject.value, body: eds[k].body.value }; });
+        A.busy(e.currentTarget, A.api('PUT', '/api/admin/email-templates', { templates: out })).then(function () { A.toast('Email templates saved.', 'ok'); }).catch(A.fail);
+      } }, 'Save templates')));
+    }).catch(function (e) { errorBox(box, e); });
+    return el;
+  }
+
   A.pages.settings = function (root) {
-    root.appendChild(A.head('Website settings', 'Brand, contact details, footer, social links and site-wide defaults. Changes go live on the next publish.'));
+    root.appendChild(A.head('Website settings', 'Brand, contact details, footer, social links, integrations and email templates. Website changes go live on the next publish.'));
+    if (A.canAny(['settings.edit', 'recruitment.interview'])) root.appendChild(integrationsPanel());
+    if (A.canAny(['settings.edit', 'recruitment.interview'])) root.appendChild(templatesPanel());
+    if (location.hash) setTimeout(function () { var t = document.querySelector(location.hash); if (t) t.scrollIntoView(); }, 600);
     var body = h('div', null, loading()); root.appendChild(body);
+    if (!A.canAny(['settings.edit', 'seo.edit'])) { A.clear(body); return; }
     A.api('GET', '/api/admin/settings').then(function (r) {
       A.clear(body);
       var S = r.settings;
@@ -249,24 +361,69 @@
   };
 
   /* ================= ANALYTICS ================= */
-  var STATUS_ORDER = ['new', 'under_review', 'shortlisted', 'interview', 'hired', 'rejected'];
+  var STATUS_ORDER = ['new', 'under_review', 'shortlisted', 'assessment', 'interview', 'hired', 'rejected'];
+  var LAST = { analytics: null, clarity: null, gsc: null };
+  function csvCell(v) { v = v === null || v === undefined ? '' : String(v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  A.analyticsCsv = function (last) {
+    var rows = [['Section', 'Item', 'Metric', 'Value']];
+    var add = function (sec, item, metric, val) { rows.push([sec, item, metric, val]); };
+    var d = last.analytics;
+    if (d && d.recruitment) {
+      var rc = d.recruitment;
+      add('Recruitment', 'All time', 'Applications', rc.total_all_time);
+      STATUS_ORDER.forEach(function (k) { add('Recruitment', 'Current status', A.label(k), rc.by_status[k] || 0); });
+      rc.funnel.forEach(function (f) { add('Recruitment', 'Funnel', f.stage, f.count); });
+      rc.by_vacancy.forEach(function (v) { add('Recruitment', v.title, 'Applications', v.total); add('Recruitment', v.title, 'Shortlisted or further', v.shortlisted); add('Recruitment', v.title, 'Hired', v.hired); });
+      rc.trend.forEach(function (t) { add('Recruitment', t.day, 'Applications per day', t.total); });
+    }
+    var c = last.clarity && last.clarity.data;
+    if (c) {
+      add('Microsoft Clarity (last 3 days)', 'Totals', 'Sessions', c.sessions); add('Microsoft Clarity (last 3 days)', 'Totals', 'Users', c.users);
+      add('Microsoft Clarity (last 3 days)', 'Totals', 'Pages per session', c.pages_per_session); add('Microsoft Clarity (last 3 days)', 'Totals', 'Scroll depth %', c.scroll_depth);
+      if (c.dead_clicks) add('Microsoft Clarity (last 3 days)', 'Totals', 'Dead-click sessions', c.dead_clicks.sessions);
+      if (c.rage_clicks) add('Microsoft Clarity (last 3 days)', 'Totals', 'Rage-click sessions', c.rage_clicks.sessions);
+      (c.top_pages || []).forEach(function (x) { add('Microsoft Clarity (last 3 days)', x.label, 'Page sessions', x.value); });
+      (c.referrers || []).forEach(function (x) { add('Microsoft Clarity (last 3 days)', x.label, 'Referrer sessions', x.value); });
+    }
+    var g = last.gsc && last.gsc.data;
+    if (g) {
+      var sec = 'Google Search (' + g.range.start + ' to ' + g.range.end + ')';
+      ['clicks', 'impressions', 'ctr', 'position'].forEach(function (k) { add(sec, 'Totals', k === 'ctr' ? 'CTR %' : A.label(k), g.totals[k]); });
+      (g.queries || []).forEach(function (x) { add(sec, x.query, 'Clicks', x.clicks); add(sec, x.query, 'Impressions', x.impressions); add(sec, x.query, 'Position', x.position); });
+      (g.pages || []).forEach(function (x) { add(sec, x.page, 'Clicks', x.clicks); add(sec, x.page, 'Impressions', x.impressions); add(sec, x.page, 'Position', x.position); });
+    }
+    return rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n');
+  };
+  function downloadCsv() {
+    var csv = '\ufeff' + A.analyticsCsv(LAST);
+    var url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    var d = new Date(); var name = 'nafeer-analytics-' + d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) + '.csv';
+    var a = h('a', { href: url, download: name, style: { display: 'none' } }); document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 4000);
+  }
   A.pages.analytics = function (root) {
     var q = A.qs(); var days = Number(q.days || 90);
     var range = A.select([30, 90, 180, 365].map(function (d) { return { value: d, label: 'Last ' + d + ' days' }; }), days, { 'aria-label': 'Period' });
-    root.appendChild(A.head('Analytics', 'Real figures only: recruitment from the database, website behaviour from Microsoft Clarity, search rankings from Google Search Console and traffic from Google Analytics when connected.', [range]));
-    if (A.can('analytics.view')) { root.appendChild(A.claritySection()); root.appendChild(A.gscSection()); }
+    var csvBtn = h('button', { type: 'button', class: 'btn no-print', onclick: downloadCsv }, 'Download CSV');
+    var pdfBtn = h('button', { type: 'button', class: 'btn no-print', onclick: function () { window.print(); } }, 'Save as PDF');
+    root.appendChild(A.head('Analytics', 'Real figures only: recruitment from the database, website behaviour from Microsoft Clarity, search rankings from Google Search Console and traffic from Google Analytics when connected.', [range, csvBtn, pdfBtn]));
+    root.appendChild(h('div', { class: 'print-only print-head' }, 'NAFEER DIGITAL · Analytics report · ' + new Date().toLocaleString('en-GB')));
+    if (A.can('analytics.view')) root.appendChild(A.claritySection());
+    if (A.canAny(['analytics.view', 'seo.view'])) root.appendChild(A.gscSection());
     var body = h('div', null, loading()); root.appendChild(body);
     range.addEventListener('change', function () { days = Number(range.value); A.setQs({ days: days }, true); load(); });
     function load() {
+      if (!A.canAny(['analytics.view', 'applications.view'])) { A.clear(body); return; }
       A.clear(body).appendChild(loading());
       A.api('GET', '/api/admin/analytics', undefined, { params: { days: days } }).then(function (d) {
+        LAST.analytics = d;
         A.clear(body);
         if (d.web) body.appendChild(webPanel(d.web));
         if (d.recruitment) {
           var rc = d.recruitment; var inRange = rc.trend.reduce(function (s, t) { return s + t.total; }, 0);
           body.appendChild(h('div', { class: 'cards' },
             stat('Applications, last ' + d.days + ' days', inRange), stat('All time', rc.total_all_time),
-            stat('Shortlisted or further', (rc.funnel[2] || {}).count || 0), stat('Hired', (rc.funnel[4] || {}).count || 0)));
+            stat('Shortlisted or further', (rc.funnel[2] || {}).count || 0), stat('Hired', (rc.funnel[rc.funnel.length - 1] || {}).count || 0)));
           body.appendChild(h('section', { class: 'panel' }, h('div', { class: 'panel-head' }, h('h2', null, 'Applications per day')),
             inRange ? A.lineChart(rc.trend.map(function (t) { return { v: t.total, label: A.date(t.day).replace(/ \d{4}$/, '') }; }), { label: 'Applications per day' }) : h('div', { class: 'empty' }, 'No applications in this period yet.')));
           body.appendChild(h('div', { class: 'grid-2' },
@@ -336,6 +493,7 @@
   A.claritySection = function () {
     return section('Microsoft Clarity · last 3 days', function (force, box, badge) {
       return A.api('GET', '/api/admin/insights/clarity', undefined, { params: { refresh: force ? 1 : '' } }).then(function (r) {
+        LAST.clarity = r;
         A.clear(box);
         var open = h('a', { class: 'btn btn-sm', href: r.dashboard_url, target: '_blank', rel: 'noopener' }, 'Open Clarity ↗');
         if (!r.connected) {
@@ -362,9 +520,15 @@
           kpi('Dead clicks', clickLine(d.dead_clicks), d.dead_clicks && d.dead_clicks.total !== null ? fmt(d.dead_clicks.total) + ' clicks' : null),
           kpi('Rage clicks', clickLine(d.rage_clicks), d.rage_clicks && d.rage_clicks.total !== null ? fmt(d.rage_clicks.total) + ' clicks' : null)));
         if (d.engagement) box.appendChild(h('p', { class: 'hint' }, 'Engagement time: ' + fmt(d.engagement.active_seconds) + ' s active of ' + fmt(d.engagement.total_seconds) + ' s total (per Clarity).'));
+        var share = function (list) { var tot = list.reduce(function (s, x) { return s + (Number(x.value) || 0); }, 0); return function (x) { return tot ? (Math.round(x.value / tot * 1000) / 10) + '%' : '—'; }; };
+        var pShare = share(d.top_pages), rShare = share(d.referrers);
         box.appendChild(h('div', { class: 'grid-2' },
-          h('div', null, h('h3', null, 'Top pages'), d.top_pages.length ? A.bars(d.top_pages.map(function (x) { return { label: x.label.replace(/^https?:\/\/[^/]+/, '') || '/', value: x.value }; })) : h('div', { class: 'empty' }, 'No page data yet.')),
-          h('div', null, h('h3', null, 'Referrers'), d.referrers.length ? A.bars(d.referrers.map(function (x) { return { label: x.label, value: x.value }; }), { alt: true }) : h('div', { class: 'empty' }, 'No referrer data yet.'))));
+          h('div', null, h('h3', null, 'Top pages'), A.table([
+            { label: 'Page', render: function (x) { return x.label.replace(/^https?:\/\/[^/]+/, '') || '/'; } }, { label: 'Sessions', render: function (x) { return fmt(x.value); } }, { label: 'Share', render: pShare }
+          ], d.top_pages, { empty: 'No page data yet.' })),
+          h('div', null, h('h3', null, 'Referrers'), A.table([
+            { label: 'Source', render: function (x) { return x.label || 'Direct'; } }, { label: 'Sessions', render: function (x) { return fmt(x.value); } }, { label: 'Share', render: rShare }
+          ], d.referrers, { empty: 'No referrer data yet.' }))));
         box.appendChild(updatedLine(r, 'Clarity API requests today: ' + r.calls_today + ' of ' + r.daily_budget));
         box.appendChild(h('div', { class: 'btn-row' }, open));
       });
@@ -374,6 +538,7 @@
   A.gscSection = function () {
     return section('Google Search rankings · last 28 days', function (force, box, badge) {
       return A.api('GET', '/api/admin/insights/search-console', undefined, { params: { refresh: force ? 1 : '' } }).then(function (r) {
+        LAST.gsc = r;
         A.clear(box);
         var open = h('a', { class: 'btn btn-sm', href: r.console_url, target: '_blank', rel: 'noopener' }, 'Open Search Console ↗');
         if (!r.connected) {

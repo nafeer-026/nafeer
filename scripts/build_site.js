@@ -17,8 +17,8 @@ const { POSITIONS } = require('./site/positions');
 
 const ROOT = path.resolve(__dirname, '..');
 const BASE = 'https://nafeerdigital.com';
-const VERSION = '5.9.0'; // 5.9.0: Microsoft Clarity loader in site.js
-const CAREERS_JS_VERSION = '2.0.0'; // careers: seats + position application forms (assets/js/careers.js)
+const VERSION = '5.9.1'; // 5.9.1: closed-vacancy notice style (5.9.0: Microsoft Clarity loader in site.js)
+const CAREERS_JS_VERSION = '2.1.0'; // careers: seats + position application forms (assets/js/careers.js)
 const BUILD_DATE = '2026-12-15';
 const LANGS = ['en', 'ar'];
 

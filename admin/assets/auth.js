@@ -147,7 +147,7 @@
   }
 
   /* ---------- dashboard ---------- */
-  var STATUS_ORDER = ['new', 'under_review', 'shortlisted', 'interview', 'hired', 'rejected'];
+  var STATUS_ORDER = ['new', 'under_review', 'shortlisted', 'assessment', 'interview', 'hired', 'rejected'];
   A.pages.dashboard = function (root) {
     var me = A.state.me;
     root.appendChild(A.head('Welcome' + (me.user.full_name ? ', ' + me.user.full_name.split(' ')[0] : ''), 'Overview of recruitment and website content.'));
@@ -161,7 +161,7 @@
         var s = c.applications_by_status; var total = Object.keys(s).reduce(function (a, k) { return a + s[k]; }, 0);
         cards.appendChild(card(c.assigned_only ? 'My assigned applications' : 'Active applications', total, (s.new || 0) + ' new', '/admin/applications/'));
         if (c.applications_7d !== undefined) cards.appendChild(card('Applications, last 7 days', c.applications_7d, null, '/admin/applications/'));
-        cards.appendChild(card('Shortlisted / interview', (s.shortlisted || 0) + (s.interview || 0), (s.hired || 0) + ' hired', '/admin/applications/?status=shortlisted'));
+        cards.appendChild(card('Shortlisted / assessment / interview', (s.shortlisted || 0) + (s.assessment || 0) + (s.interview || 0), (s.hired || 0) + ' hired', '/admin/applications/?status=shortlisted'));
       }
       if (c.active_vacancies !== undefined) cards.appendChild(card('Open vacancies', c.active_vacancies, null, '/admin/vacancies/'));
       if (c.content) {
@@ -170,6 +170,7 @@
       }
       if (c.awaiting_approval) cards.appendChild(card('Changes awaiting approval', c.awaiting_approval, 'Review and approve before publishing', '/admin/publish/'));
       body.appendChild(cards);
+      if (c.applications_by_status && A.upcomingPanel) body.appendChild(A.upcomingPanel({ hideEmpty: !A.can('recruitment.interview') }));
       var row = h('div', { class: 'grid-2' });
       if (d.trend) row.appendChild(h('section', { class: 'panel' }, h('div', { class: 'panel-head' }, h('h2', null, 'Applications, last 30 days')), A.lineChart(d.trend.map(function (t) { return { v: Number(t.total), label: A.date(t.day).replace(/ \d{4}$/, '') }; }), { label: 'Applications per day' })));
       if (c.applications_by_status) row.appendChild(h('section', { class: 'panel' }, h('div', { class: 'panel-head' }, h('h2', null, 'Applications by status')), A.bars(STATUS_ORDER.map(function (k) { return { label: A.label(k), value: c.applications_by_status[k] || 0 }; }))));

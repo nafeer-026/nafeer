@@ -48,7 +48,11 @@ async function offline() {
   await test('every /api/admin route requires sign-in and a permission', () => {
     const admin = routes.filter(r => /\\\/api\\\/admin/.test(r.re.source));
     assert.ok(admin.length > 40, 'expected the admin routes to be registered, got ' + admin.length);
-    for (const r of admin) {
+    // The one exception: Google's OAuth redirect (signed state + browser nonce, permissions re-checked from the DB).
+    const callbacks = admin.filter(r => !r.opts.auth);
+    assert.deepStrictEqual(callbacks.map(r => r.method + ' ' + r.re.source.replace(/\\/g, '')), ['GET ^/api/admin/google/callback/?$'], 'only the Google OAuth callback may be public');
+    assert.ok(callbacks[0].opts.oauthCallback);
+    for (const r of admin.filter(x => x.opts.auth)) {
       assert.ok(r.opts.auth, 'no auth on ' + r.method + ' ' + r.re.source);
       assert.ok(Array.isArray(r.opts.perm) && r.opts.perm.length, 'no permission on ' + r.method + ' ' + r.re.source);
     }
@@ -198,8 +202,15 @@ async function offline() {
     assert.strictEqual(hdr('/admin/(.*)')['X-Robots-Tag'], 'noindex, nofollow');
     assert.strictEqual(hdr('/admin/(.*)')['Cache-Control'], 'no-store');
     assert.strictEqual(hdr('/api/(.*)')['Cache-Control'], 'no-store');
-    const csp = hdr('/(.*)')['Content-Security-Policy'];
+    const csp = hdr('/((?!admin/).*)')['Content-Security-Policy'];
     assert.ok(/frame-ancestors 'none'/.test(csp) && !/script-src[^;]*unsafe-inline/.test(csp));
+    assert.strictEqual(hdr('/((?!admin/).*)')['X-Frame-Options'], 'DENY');
+    assert.ok(!hdr('/(.*)')['Content-Security-Policy'] && !hdr('/(.*)')['X-Frame-Options'], 'CSP / framing are set per area, never twice');
+    // The admin shows CVs inline (PDF in a blob: iframe) and may frame itself, nothing else.
+    const acsp = hdr('/admin/(.*)')['Content-Security-Policy'];
+    assert.strictEqual(hdr('/admin/(.*)')['X-Frame-Options'], 'SAMEORIGIN');
+    assert.ok(/frame-src 'self' blob:/.test(acsp) && /object-src blob:/.test(acsp) && /frame-ancestors 'self'/.test(acsp), acsp);
+    assert.ok(!/script-src[^;]*(unsafe-inline|unsafe-eval|https:)/.test(acsp) && /connect-src 'self';/.test(acsp));
     for (const p of ['/server/:path*', '/scripts/:path*', '/supabase/:path*', '/docs/:path*', '/package.json']) assert.ok(cfg.redirects.some(r => r.source === p), p + ' is not hidden');
     assert.ok(/Disallow: \/admin\//.test(read('scripts/build_site.js')));
   });
@@ -209,7 +220,7 @@ async function offline() {
     assert.ok(/clarity_project_id \|\| process\.env\.CLARITY_PROJECT_ID/.test(build), 'build reads settings then env');
     for (const f of fs.readdirSync(path.join(ROOT, 'admin/assets'))) assert.ok(!/clarity\.ms\/tag/.test(read('admin/assets/' + f)), 'Clarity tag must not load in the admin (' + f + ')');
     assert.ok(!/site\.js/.test(read('admin/dashboard/index.html')), 'admin shells never load the public site.js');
-    const cfg = JSON.parse(read('vercel.json')); const csp = cfg.headers.find(x => x.source === '/(.*)').headers.find(x => x.key === 'Content-Security-Policy').value;
+    const cfg = JSON.parse(read('vercel.json')); const csp = cfg.headers.find(x => x.source === '/((?!admin/).*)').headers.find(x => x.key === 'Content-Security-Policy').value;
     assert.ok(/script-src[^;]*https:\/\/\*\.clarity\.ms/.test(csp) && /connect-src[^;]*https:\/\/\*\.clarity\.ms/.test(csp));
     const src = read('server/routes/settings.js'); assert.ok(/clarity_project_id/.test(src) && /\[a-z0-9\]\{6,20\}/.test(src));
   });
@@ -293,7 +304,7 @@ async function offline() {
     const mig = read('supabase/migrations/0006_achievements.sql');
     assert.ok(/create table if not exists public\.achievements/.test(mig) && /_achievements/.test(mig) && /achievements\.manage/.test(mig) && /enable row level security/.test(mig));
     const P = require(path.join(ROOT, 'scripts/admin/ensure-permissions'));
-    assert.deepStrictEqual(P.PERMISSIONS.map(p => p.key), ['achievements.view', 'achievements.manage']);
+    assert.deepStrictEqual(P.PERMISSIONS.map(p => p.key).slice(0, 2), ['achievements.view', 'achievements.manage']);
   });
   await test('Achievements JSON store (no migration): create, edit, delete with optimistic concurrency', async () => {
     const sb = require(path.join(ROOT, 'server/supabase'));
@@ -325,6 +336,7 @@ async function offline() {
     const kv = require(path.join(ROOT, 'server/kv'));
     assert.ok(kv.isInternal('_cache_gsc') && !kv.isInternal('analytics'));
   });
+  await require(path.join(ROOT, 'scripts/admin/test-recruit'))(test, ROOT);
   await test('no secrets committed', () => {
     const files = require('child_process').execSync('git ls-files', { cwd: ROOT }).toString().split('\n').filter(f => /\.(js|json|sql|md|html|sh)$/.test(f) && f !== 'scripts/admin/test.js'); // this file holds the patterns themselves
     for (const f of files) {

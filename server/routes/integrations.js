@@ -20,7 +20,9 @@ const MIN_FORCE_AGE_MS = 30 * 60000;
 const GSC_SCOPE = 'https://www.googleapis.com/auth/webmasters.readonly';
 
 const cacheMs = () => config.cacheHours * 3600000;
-const utcDay = (d = new Date()) => d.toISOString().slice(0, 10);
+const pad2 = n => String(n).padStart(2, '0');
+const ymdUtc = d => `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`;
+const utcDay = (d = new Date()) => ymdUtc(d);
 const num = x => { const n = Number(x); return Number.isFinite(n) ? n : 0; };
 const norm = s => String(s || '').toLowerCase().replace(/[^a-z]/g, '');
 
@@ -115,7 +117,7 @@ async function clarityReport({ refresh = false, fetchImpl = fetch } = {}) {
 /* --------------------------------------------------------- Search Console --------------------------------------------------------- */
 
 function gscRange(today = new Date()) {
-  const d = n => { const x = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - n)); return x.toISOString().slice(0, 10); };
+  const d = n => { const x = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - n)); return ymdUtc(x); };
   // Search Console data lags 1–3 days; the window ends yesterday and spans 28 days, plus the 28 days before for comparison.
   return { start: d(28), end: d(1), prevStart: d(56), prevEnd: d(29) };
 }
@@ -172,7 +174,7 @@ async function gscReport({ refresh = false, fetchImpl = fetch } = {}) {
 
 module.exports = (api) => {
   api.get('/api/admin/insights/clarity', { auth: true, perm: ['analytics.view'] }, async (ctx) => clarityReport({ refresh: ctx.query.refresh === '1' }));
-  api.get('/api/admin/insights/search-console', { auth: true, perm: ['analytics.view', 'seo.edit'] }, async (ctx) => gscReport({ refresh: ctx.query.refresh === '1' }));
+  api.get('/api/admin/insights/search-console', { auth: true, perm: ['analytics.view', 'seo.edit', 'seo.view'] }, async (ctx) => gscReport({ refresh: ctx.query.refresh === '1' }));
 };
 module.exports.parseClarity = parseClarity;
 module.exports.clarityReport = clarityReport;

@@ -68,8 +68,9 @@ async function sendInvite(email, fullName) {
 
 module.exports = (api) => {
   api.get('/api/admin/users', { auth: true, perm: ['users.view', 'users.manage'] }, async () => {
-    const rows = await db.select('admin_users', { select: 'id,email,full_name,status,is_super_admin,last_login_at,created_at,user_roles(roles(id,name))', order: 'created_at.asc' });
-    return { users: rows.map(r => ({ ...r, roles: (r.user_roles || []).map(x => x.roles).filter(Boolean), user_roles: undefined })) };
+    const rows = await db.select('admin_users', { select: 'id,email,full_name,status,is_super_admin,last_login_at,created_at,user_roles(roles(id,name,role_permissions(permission_key)))', order: 'created_at.asc' });
+    // permissions per role are included so the Team page can say in plain words what each member can access
+    return { users: rows.map(r => ({ ...r, roles: (r.user_roles || []).map(x => x.roles).filter(Boolean).map(x => ({ id: x.id, name: x.name, permissions: (x.role_permissions || []).map(p => p.permission_key) })), user_roles: undefined })) };
   });
 
   api.post('/api/admin/users/invite', { auth: true, perm: ['users.manage'] }, async (ctx) => {

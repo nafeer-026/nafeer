@@ -292,10 +292,10 @@
     { group: 'Overview' }, { key: 'dashboard', label: 'Dashboard', perms: ['dashboard.view'] },
     { group: 'Recruitment' }, { key: 'applications', label: 'Applications', perms: ['applications.view', 'applications.view_assigned'] }, { key: 'vacancies', label: 'Vacancies', perms: ['vacancies.view'] },
     { group: 'Website' }, { key: 'pages', label: 'Pages', perms: ['pages.view', 'pages.edit'] }, { key: 'services', label: 'Services', perms: ['services.view'] }, { key: 'projects', label: 'Portfolio', perms: ['projects.view'] },
-    { key: 'articles', label: 'Blog', perms: ['articles.view'] }, { key: 'media', label: 'Media', perms: ['media.view'] }, { key: 'seo', label: 'SEO', perms: ['seo.edit'] },
+    { key: 'articles', label: 'Blog', perms: ['articles.view'] }, { key: 'media', label: 'Media', perms: ['media.view'] }, { key: 'seo', label: 'SEO', perms: ['seo.edit', 'seo.view'] },
     { key: 'publish', label: 'Publish', perms: ['pages.publish', 'services.publish', 'projects.publish', 'articles.publish', 'settings.edit'] },
-    { group: 'Insights' }, { key: 'analytics', label: 'Analytics', perms: ['analytics.view', 'applications.view'] }, { key: 'activity', label: 'Activity log', perms: ['logs.view'] },
-    { group: 'Administration' }, { key: 'team', label: 'Team', perms: ['users.view', 'users.manage'] }, { key: 'achievements', label: 'Achievements', perms: ['dashboard.view', 'achievements.view', 'achievements.manage', 'users.view', 'users.manage'] }, { key: 'roles', label: 'Roles & permissions', perms: ['roles.manage', 'users.manage'] }, { key: 'settings', label: 'Website settings', perms: ['settings.edit', 'seo.edit'] },
+    { group: 'Insights' }, { key: 'analytics', label: 'Analytics', perms: ['analytics.view', 'applications.view', 'seo.view'] }, { key: 'activity', label: 'Activity log', perms: ['logs.view'] },
+    { group: 'Administration' }, { key: 'team', label: 'Team', perms: ['users.view', 'users.manage'] }, { key: 'achievements', label: 'Achievements', perms: ['dashboard.view', 'achievements.view', 'achievements.manage', 'users.view', 'users.manage'] }, { key: 'roles', label: 'Roles & permissions', perms: ['roles.manage', 'users.manage'] }, { key: 'settings', label: 'Website settings', perms: ['settings.edit', 'seo.edit', 'recruitment.interview'] },
     { key: 'account', label: 'My account', perms: [] }
   ];
   A.layout = function (page) {
