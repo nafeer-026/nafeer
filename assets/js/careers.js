@@ -1,105 +1,226 @@
-/* NAFEER DIGITAL — careers application form: online submission with CV upload (to /api/apply) or WhatsApp. */
+/* NAFEER DIGITAL — careers: live seat badges and the one-page application form on each position page.
+   Seats and open/closed status come from the admin (GET /api/vacancies); applications are sent with
+   the CV and photo to POST /api/apply (stored privately in the admin, never auto-decrementing seats). */
 (function () {
   'use strict';
-  var form = document.querySelector('[data-apply-online]');
-  if (!form) return;
-  var msgs = {};
-  try { msgs = JSON.parse(form.getAttribute('data-msgs') || '{}'); } catch (err) { msgs = {}; }
-  var statusEl = form.querySelector('[data-form-status]');
-  var online = form.querySelector('[data-online-only]');
-  var btn = form.querySelector('button[type="submit"]');
-  var RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-  var MAX_TOTAL = 4 * 1024 * 1024;
-  var DOC = /\.(pdf|docx?)$/i, IMG = /\.(jpe?g|png|webp)$/i;
-  var vacancyOpen = true;
+  var doc = document.documentElement;
+  var isAr = doc.getAttribute('lang') === 'ar';
 
-  function val(n) { var el = form.elements[n]; return el && el.value ? String(el.value).trim() : ''; }
-  function picked(n) { return Array.prototype.slice.call(form.querySelectorAll('input[name="' + n + '"]:checked')).map(function (x) { return x.value; }); }
-  function setError(n, m) { var out = form.querySelector('[data-error-for="' + n + '"]'); var el = form.elements[n]; if (el && el.setAttribute) el.setAttribute('aria-invalid', m ? 'true' : 'false'); if (out) out.textContent = m || ''; }
-  function showStatus(kind, text) { if (!statusEl) return; statusEl.hidden = false; statusEl.className = 'form-status ' + (kind === 'error' ? 'is-error' : 'is-success'); statusEl.textContent = text; }
-  function method() { return (form.querySelector('input[name="method"]:checked') || {}).value || 'online'; }
-  function syncMethod() { if (online) online.hidden = method() !== 'online'; }
-  form.addEventListener('change', function (e) { if (e.target.name === 'method') syncMethod(); });
-  syncMethod();
-
-  // Is the vacancy still open? (published + before deadline). If not, keep WhatsApp only.
-  if (window.fetch) {
+  /* ---------- seat badges + closed positions ---------- */
+  var seatHost = document.querySelector('[data-seats-msgs]');
+  var seatMsgs = {};
+  try { seatMsgs = JSON.parse((seatHost && seatHost.getAttribute('data-seats-msgs')) || '{}'); } catch (err) { seatMsgs = {}; }
+  function fmtNum(n) { try { return new Intl.NumberFormat(isAr ? 'ar' : 'en').format(n); } catch (e) { return String(n); } }
+  function seatText(v) {
+    if (!v.open) return seatMsgs.closed;
+    var raw = String(v.seats || '').trim();
+    if (!raw) return seatMsgs.fallback;
+    if (/^\d+$/.test(raw)) {
+      var n = Number(raw);
+      if (n === 1) return seatMsgs.one;
+      if (n === 2 && seatMsgs.two) return seatMsgs.two;
+      if (isAr && n >= 3 && n <= 10) return seatMsgs.few.replace('{n}', fmtNum(n));
+      return seatMsgs.many.replace('{n}', fmtNum(n));
+    }
+    return (isAr ? seatMsgs.few : seatMsgs.many).replace('{n}', raw);
+  }
+  function closeForm(slug) {
+    document.querySelectorAll('[data-apply-form][data-position="' + slug + '"]').forEach(function (f) {
+      f.classList.add('is-closed');
+      var btn = f.querySelector('[data-submit]'); if (btn) btn.disabled = true;
+      var card = f.closest('[data-apply-card]');
+      var note = card && card.querySelector('[data-closed-note]'); if (note) note.hidden = false;
+    });
+  }
+  var badges = document.querySelectorAll('[data-seats]');
+  if (badges.length && window.fetch) {
     fetch('/api/vacancies/', { headers: { Accept: 'application/json' } }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       if (!j || !j.vacancies) return;
-      var slug = form.getAttribute('data-vacancy');
-      vacancyOpen = j.vacancies.some(function (x) { return x.slug === slug && x.open; });
-      if (!vacancyOpen) {
-        var onlineRadio = form.querySelector('input[name="method"][value="online"]');
-        var wa = form.querySelector('input[name="method"][value="whatsapp"]');
-        if (onlineRadio) { onlineRadio.disabled = true; onlineRadio.checked = false; }
-        if (wa) wa.checked = true;
-        syncMethod();
-        showStatus('error', msgs.closed);
+      var bySlug = {};
+      j.vacancies.forEach(function (v) { bySlug[v.slug] = v; });
+      var slugs = {};
+      badges.forEach(function (b) { slugs[b.getAttribute('data-seats')] = true; });
+      Object.keys(slugs).forEach(function (slug) {
+        // A position missing from the API (draft/archived/past deadline) is treated as closed.
+        var v = bySlug[slug] || { slug: slug, open: false };
+        document.querySelectorAll('[data-seats="' + slug + '"]').forEach(function (b) {
+          var txt = b.querySelector('[data-seats-text]');
+          if (txt) txt.textContent = seatText(v);
+          b.classList.toggle('is-closed', !v.open);
+          b.classList.add('is-live');
+        });
+        if (!v.open) closeForm(slug);
+      });
+    }).catch(function () { /* keep the static "4–5 Available Seats" text; the server re-checks on submit */ });
+  }
+
+  /* ---------- application form ---------- */
+  document.querySelectorAll('[data-apply-form]').forEach(function (form) {
+    var msgs = {};
+    try { msgs = JSON.parse(form.getAttribute('data-msgs') || '{}'); } catch (err) { msgs = {}; }
+    var card = form.closest('[data-apply-card]');
+    var statusEl = form.querySelector('[data-form-status]');
+    var progress = form.querySelector('[data-progress]');
+    var progressBar = form.querySelector('[data-progress-bar]');
+    var progressLabel = form.querySelector('[data-progress-label]');
+    var submitBtn = form.querySelector('[data-submit]');
+    var lang = form.getAttribute('data-lang') || 'en';
+    var LIMITS = { cv: 3 * 1024 * 1024, photo: 2 * 1024 * 1024 };
+    var MAX_TOTAL = Math.floor(4.3 * 1024 * 1024);
+    var EXT = { cv: ['pdf', 'doc', 'docx'], photo: ['jpg', 'jpeg', 'png'] };
+    var RE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    var RE_PHONE = /^\+?[0-9\s().-]{6,24}$/;
+    var busy = false;
+
+    function val(n) { var el = form.elements[n]; return el && typeof el.value === 'string' ? el.value.trim() : ''; }
+    function len(s) { return Array.from ? Array.from(s).length : s.length; }
+    function setError(n, m) {
+      var out = form.querySelector('[data-error-for="' + n + '"]');
+      var el = form.elements[n];
+      if (el && el.setAttribute) el.setAttribute('aria-invalid', m ? 'true' : 'false');
+      var drop = el && el.closest ? el.closest('[data-file-drop]') : null;
+      if (drop) drop.classList.toggle('is-invalid', Boolean(m));
+      if (out) out.textContent = m || '';
+    }
+    function showStatus(kind, text) { if (!statusEl) return; statusEl.hidden = false; statusEl.className = 'form-status ' + (kind === 'error' ? 'is-error' : 'is-success'); statusEl.textContent = text; }
+    function hideStatus() { if (statusEl) { statusEl.hidden = true; statusEl.textContent = ''; } }
+    function setProgress(label, pct) {
+      if (!progress) return;
+      progress.hidden = label === null;
+      if (label !== null) { progressLabel.textContent = label; progressBar.style.width = Math.max(4, Math.min(100, pct)) + '%'; }
+    }
+    function fileFor(kind) { var el = form.elements[kind]; return el && el.files && el.files[0] ? el.files[0] : null; }
+    function checkFile(kind) {
+      var f = fileFor(kind);
+      var base = kind === 'cv' ? 'errCv' : 'errPhoto';
+      if (!f || !f.size) return msgs[base];
+      var ext = (f.name.split('.').pop() || '').toLowerCase();
+      if (EXT[kind].indexOf(ext) === -1) return msgs[base + 'Type'];
+      if (f.size > LIMITS[kind]) return msgs[base + 'Size'];
+      return '';
+    }
+
+    ['cv', 'photo'].forEach(function (kind) {
+      var input = form.elements[kind];
+      if (!input) return;
+      input.addEventListener('change', function () {
+        var f = fileFor(kind);
+        var drop = input.closest('[data-file-drop]');
+        var nameEl = drop && drop.querySelector('[data-file-name]');
+        if (nameEl) nameEl.textContent = f ? f.name : msgs.noFile;
+        if (drop) drop.classList.toggle('has-file', Boolean(f));
+        setError(kind, f ? checkFile(kind) : '');
+      });
+    });
+
+    var motivation = form.elements.motivation;
+    var counter = form.querySelector('[data-counter]');
+    if (motivation && counter) {
+      var updateCount = function () { var n = len(motivation.value); counter.textContent = msgs.counter.replace('{n}', String(n)); counter.classList.toggle('is-over', n > 500); };
+      motivation.addEventListener('input', updateCount); updateCount();
+    }
+
+    function validate() {
+      var errs = {};
+      if (len(val('name')) < 2) errs.name = msgs.errName;
+      if (!RE_EMAIL.test(val('email'))) errs.email = msgs.errEmail;
+      if (!RE_PHONE.test(val('phone')) || val('phone').replace(/\D/g, '').length < 6) errs.phone = msgs.errPhone;
+      var cvErr = checkFile('cv'); if (cvErr) errs.cv = cvErr;
+      var phErr = checkFile('photo'); if (phErr) errs.photo = phErr;
+      if (!cvErr && !phErr && fileFor('cv').size + fileFor('photo').size > MAX_TOTAL) errs.cv = msgs.errTotal;
+      var m = val('motivation');
+      if (len(m) < 20) errs.motivation = msgs.errMotivation;
+      else if (len(m) > 500) errs.motivation = msgs.errMotivationLong;
+      ['linkedin', 'portfolio'].forEach(function (n) {
+        var v = val(n); if (!v) return;
+        try { var u = new URL(/^https?:\/\//i.test(v) ? v : 'https://' + v); if (!/^https?:$/.test(u.protocol) || u.hostname.indexOf('.') === -1) throw 0; } catch (e) { errs[n] = msgs.errUrl; }
+      });
+      if (len(val('comments')) > 1000) errs.comments = msgs.errComments;
+      if (!form.elements.consent.checked) errs.consent = msgs.errConsent;
+      ['name', 'email', 'phone', 'cv', 'photo', 'motivation', 'linkedin', 'portfolio', 'comments', 'consent'].forEach(function (n) { setError(n, errs[n] || ''); });
+      return errs;
+    }
+    ['name', 'email', 'phone', 'motivation', 'linkedin', 'portfolio', 'comments'].forEach(function (n) {
+      var el = form.elements[n];
+      if (el) el.addEventListener('blur', function () { if (el.getAttribute('aria-invalid') === 'true') validate(); });
+    });
+    if (form.elements.consent) form.elements.consent.addEventListener('change', function () { if (form.elements.consent.checked) setError('consent', ''); });
+
+    function fallbackLinks() {
+      var p = document.createElement('p');
+      p.className = 'form-fallback';
+      var wa = document.createElement('a');
+      wa.href = 'https://wa.me/' + form.getAttribute('data-wa-number') + '?text=' + encodeURIComponent(msgs.subject + ': ' + msgs.positionTitle);
+      wa.target = '_blank'; wa.rel = 'noopener'; wa.textContent = 'WhatsApp';
+      var mail = document.createElement('a');
+      var email = form.getAttribute('data-email');
+      mail.href = 'mailto:' + email + '?subject=' + encodeURIComponent(msgs.subject + ' — ' + msgs.positionTitle);
+      mail.textContent = email; mail.dir = 'ltr';
+      p.appendChild(wa); p.appendChild(document.createTextNode(' · ')); p.appendChild(mail);
+      return p;
+    }
+    // Server field -> form field
+    var FIELD = { why: 'motivation', link: 'portfolio', linkedin: 'linkedin', phone: 'phone', cv: 'cv', photo: 'photo', consent: 'consent', email: 'email', 'Email': 'email', 'Full name': 'name', 'Phone': 'phone', 'Country': 'country', 'Additional comments': 'comments' };
+    function done() { busy = false; if (submitBtn) submitBtn.disabled = false; setProgress(null); }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (busy || form.classList.contains('is-closed')) return;
+      hideStatus();
+      var errs = validate();
+      var keys = Object.keys(errs);
+      if (keys.length) {
+        showStatus('error', msgs.errSummary);
+        var first = form.elements[keys[0]]; if (first && first.focus) first.focus();
+        return;
       }
-    }).catch(function () { /* keep the form usable; the server re-checks */ });
-  }
+      var data = new FormData();
+      data.append('vacancy', form.getAttribute('data-vacancy'));
+      data.append('positions', form.getAttribute('data-position-title'));
+      data.append('lang', lang);
+      data.append('name', val('name'));
+      data.append('email', val('email'));
+      data.append('phone', val('phone'));
+      data.append('country', val('country'));
+      data.append('why', val('motivation'));
+      data.append('link', val('portfolio'));
+      data.append('linkedin', val('linkedin'));
+      data.append('comments', val('comments'));
+      data.append('consent', 'yes');
+      data.append('website', val('website'));
+      data.append('cv', fileFor('cv'));
+      data.append('photo', fileFor('photo'));
 
-  function checkFile(name, required) {
-    var el = form.elements[name]; var f = el && el.files && el.files[0];
-    if (!f) { if (required) { setError(name, msgs.errCv); return false; } setError(name, ''); return true; }
-    var max = Number(el.getAttribute('data-max')) || 0;
-    var okType = el.getAttribute('data-kind') === 'img' ? IMG.test(f.name) : DOC.test(f.name);
-    if (!okType || (max && f.size > max)) { setError(name, msgs.errFile); return false; }
-    setError(name, ''); return true;
-  }
-
-  form.addEventListener('submit', function (e) {
-    e.preventDefault();
-    var ok = true, first = null;
-    function bad(el) { ok = false; first = first || el; }
-    if (!val('name')) { setError('name', msgs.errName); bad(form.elements.name); } else setError('name', '');
-    if (!RE.test(val('email'))) { setError('email', msgs.errEmail); bad(form.elements.email); } else setError('email', '');
-    var pos = picked('positions');
-    if (!pos.length) { setError('positions', msgs.errPos); bad(form.querySelector('input[name="positions"]')); } else setError('positions', '');
-    if (val('why').length < 20) { setError('why', msgs.errWhy); bad(form.elements.why); } else setError('why', '');
-    var m = method();
-    if (m === 'online') {
-      if (!checkFile('cv', true)) bad(form.elements.cv);
-      if (!checkFile('letter', false)) bad(form.elements.letter);
-      if (!checkFile('photo', false)) bad(form.elements.photo);
-      var total = ['cv', 'letter', 'photo'].reduce(function (s, n) { var f = form.elements[n].files[0]; return s + (f ? f.size : 0); }, 0);
-      if (total > MAX_TOTAL) { setError('cv', msgs.errTotal); bad(form.elements.cv); }
-      if (!form.elements.consent.checked) { setError('consent', msgs.errConsent); bad(form.elements.consent); } else setError('consent', '');
-    }
-    if (!ok) { showStatus('error', msgs.errSummary); if (first) first.focus(); return; }
-
-    if (m === 'whatsapp') {
-      var lines = [msgs.hello, ''];
-      lines.push(msgs.lName + ': ' + val('name'));
-      lines.push(msgs.lEmail + ': ' + val('email'));
-      if (val('phone')) lines.push(msgs.lPhone + ': ' + val('phone'));
-      if (val('country')) lines.push(msgs.lCountry + ': ' + val('country'));
-      var langs = picked('langs'); if (langs.length) lines.push(msgs.lLangs + ': ' + langs.join(', '));
-      lines.push(msgs.lPos + ': ' + pos.join(', '));
-      if (val('link')) lines.push(msgs.lLink + ': ' + val('link'));
-      lines.push('', msgs.lWhy, val('why'));
-      var href = 'https://wa.me/' + form.getAttribute('data-wa-number') + '?text=' + encodeURIComponent(lines.join('\n'));
-      var win = window.open(href, '_blank');
-      if (win) { try { win.opener = null; } catch (err) { /* ignore */ } } else { window.location.href = href; }
-      showStatus('success', msgs.okWa);
-      return;
-    }
-
-    var data = new FormData(form);
-    data.delete('method');
-    data.append('vacancy', form.getAttribute('data-vacancy'));
-    data.append('lang', form.getAttribute('data-lang'));
-    ['cv', 'letter', 'photo'].forEach(function (n) { var f = form.elements[n].files[0]; if (!f) data.delete(n); });
-    if (btn) btn.disabled = true;
-    showStatus('success', msgs.sending);
-    fetch(form.getAttribute('data-api'), { method: 'POST', body: data, credentials: 'same-origin', headers: { Accept: 'application/json' } })
-      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, status: r.status, j: j }; }); })
-      .then(function (res) {
-        if (btn) btn.disabled = false;
-        if (res.ok) { form.reset(); syncMethod(); showStatus('success', (res.j && res.j.message) || msgs.okOnline); statusEl.focus && statusEl.setAttribute('tabindex', '-1'); return; }
-        if (res.j && res.j.field) setError(res.j.field, res.j.error);
-        showStatus('error', (res.j && res.j.error) || msgs.errNet);
-      })
-      .catch(function () { if (btn) btn.disabled = false; showStatus('error', msgs.errNet); });
+      busy = true; if (submitBtn) submitBtn.disabled = true;
+      setProgress(msgs.sending, 2);
+      var xhr = new XMLHttpRequest();
+      xhr.open('POST', form.getAttribute('data-api') || '/api/apply/');
+      xhr.setRequestHeader('Accept', 'application/json');
+      xhr.upload.onprogress = function (ev) { if (ev.lengthComputable) setProgress(msgs.sending, (ev.loaded / ev.total) * 96); };
+      xhr.onload = function () {
+        var j = null; try { j = JSON.parse(xhr.responseText); } catch (err) { j = null; }
+        if (xhr.status >= 200 && xhr.status < 300 && j && j.ok) {
+          done();
+          form.hidden = true;
+          var ok = card && card.querySelector('[data-apply-success]');
+          if (ok) { ok.hidden = false; ok.focus(); } else showStatus('success', msgs.success);
+          return;
+        }
+        done();
+        if (xhr.status === 410) { closeForm(form.getAttribute('data-position')); if (submitBtn) submitBtn.disabled = true; return showStatus('error', msgs.errClosed); }
+        if (xhr.status === 429) return showStatus('error', msgs.errRate);
+        if (xhr.status === 413) { setError('cv', msgs.errTotal); return showStatus('error', msgs.errSummary); }
+        if (xhr.status === 400 && j && j.error) {
+          var f = FIELD[j.field];
+          if (f) { setError(f, j.error); var el = form.elements[f]; if (el && el.focus) el.focus(); }
+          return showStatus('error', j.error);
+        }
+        showStatus('error', msgs.errSend);
+        if (statusEl) statusEl.appendChild(fallbackLinks());
+      };
+      xhr.onerror = function () { done(); showStatus('error', msgs.errSend); if (statusEl) statusEl.appendChild(fallbackLinks()); };
+      xhr.timeout = 90000; xhr.ontimeout = xhr.onerror;
+      xhr.send(data);
+    });
   });
 })();

@@ -90,6 +90,13 @@ A private admin at `/admin/` manages recruitment (vacancies, applications from t
 
 Guides: [docs/ADMIN_GUIDE.md](docs/ADMIN_GUIDE.md) (using the admin) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) (environment variables, Supabase settings, rollout).
 
+## Careers (internship positions)
+
+- `/en|ar/careers/` landing plus one page per position: `/careers/social-media-content-creator/` and `/careers/business-development-executive/` (copy in `scripts/site/careers.js`, slugs/titles in `scripts/site/positions.js`). All positions are 100% remote, unpaid, 3 months.
+- Each position page has its own one-page form that posts to `POST /api/apply` with `vacancy=<slug>`. Applications, CVs and photos land in **Admin → Applications** (files in the private `applicant-docs` bucket; Preview/Download from the application page).
+- Each slug is a row in **Admin → Vacancies**. "Available seats" there (text, e.g. `4–5`) is shown as "N Available Seats" and never changes automatically. **Close** stops applications (the form shows "closed"); **Reopen** (publish) opens them again.
+- The production build creates the two vacancy rows if they are missing (`scripts/admin/ensure-vacancies.js`). Seats live in `vacancies.seats` after migration `0005_vacancy_seats.sql`; before it they are kept in `vacancies.seo.seats`.
+
 ## Deploying
 
 Vercel builds the static pages (from the Supabase CMS when configured) and serves the admin API from `api/index.js`. Open a pull request: Vercel builds a preview for the branch. Merging to `main` deploys production. Always run the build and QA before committing so the generated HTML matches the sources.

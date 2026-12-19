@@ -84,6 +84,8 @@ async function main() {
   else if (vac.admin_edited) counts.vacancy = 'skipped (edited in admin)';
   else { counts.vacancy = 'kept'; }
 
+  // the two remote internship positions (one vacancy per position page; insert-only)
+  if (!DRY) await require('./ensure-vacancies').ensureVacancies();
   console.log(JSON.stringify({ dryRun: DRY, ...counts }, null, 2));
 }
 main().catch(e => { console.error('Import failed:', e.message); process.exit(1); });

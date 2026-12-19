@@ -2,6 +2,7 @@
 const { db } = require('../supabase');
 const { fail, jsonBody } = require('../http');
 const v = require('../validate');
+const { seatsOf } = require('./public');
 
 const TYPES = ['internship', 'full_time', 'part_time', 'contract', 'freelance'];
 const MODES = ['remote', 'hybrid', 'on_site'];
@@ -29,7 +30,26 @@ function readFields(body, partial) {
     }));
   }
   if (has('seo')) out.seo = v.json(body.seo, 'SEO', 20000);
+  if (has('seats')) out.seats = v.str(body.seats, 'Available seats', { max: 20 }) || null;
   return out;
+}
+
+/* Seats ("4–5") live in vacancies.seats (migration 0005). Until that column exists they are kept
+   in vacancies.seo.seats, so admins can edit them either way. Never changed by applications. */
+function placeSeats(patch, cur) {
+  if (!('seats' in patch)) return patch;
+  if (cur && Object.prototype.hasOwnProperty.call(cur, 'seats')) return patch;
+  const seats = patch.seats; delete patch.seats;
+  const seo = Object.assign({}, (cur && cur.seo) || {}, patch.seo || {});
+  if (seats) seo.seats = seats; else delete seo.seats;
+  patch.seo = seo;
+  return patch;
+}
+let hasSeatsCol = null;
+async function seatsColumn() {
+  if (hasSeatsCol !== null) return hasSeatsCol;
+  try { await db.select('vacancies', { select: 'seats', limit: 1 }); hasSeatsCol = true; } catch (_) { hasSeatsCol = false; }
+  return hasSeatsCol;
 }
 
 module.exports = (api) => {
@@ -38,13 +58,14 @@ module.exports = (api) => {
     if (ctx.query.status) p.status = `eq.${v.oneOf(ctx.query.status, 'status', STATUS)}`;
     const [rows, counts] = await Promise.all([db.select('vacancies', p), db.rpc('application_vacancy_counts')]);
     const byId = Object.fromEntries(counts.map(c => [c.vacancy_id, c]));
-    return { items: rows.map(r => Object.assign(r, { applicants: Number((byId[r.id] || {}).total || 0) })) };
+    return { items: rows.map(r => Object.assign(r, { seats: seatsOf(r), applicants: Number((byId[r.id] || {}).total || 0) })) };
   });
 
   api.get('/api/admin/vacancies/:id', { auth: true, perm: ['vacancies.view'] }, async (ctx) => {
     const row = await db.select('vacancies', { id: `eq.${v.uuid(ctx.params.id)}`, select: '*' }, { single: true });
     if (!row) fail(404, 'Vacancy not found.');
     const count = await db.count('applications', { vacancy_id: `eq.${row.id}` });
+    row.seats = seatsOf(row);
     return { vacancy: row, applicants: count };
   });
 
@@ -55,6 +76,7 @@ module.exports = (api) => {
     if (row.status !== 'draft' && !ctx.can('vacancies.publish')) fail(403, 'You can create drafts only. Ask someone who can publish vacancies.');
     if (row.status === 'published') row.published_at = new Date().toISOString();
     row.created_by = ctx.user.id; row.admin_edited = true;
+    placeSeats(row, (await seatsColumn()) ? { seats: null } : null);
     const [created] = await db.insert('vacancies', [row]);
     await ctx.audit('vacancy.create', { type: 'vacancy', id: created.id }, { slug: created.slug, status: created.status });
     return { ok: true, id: created.id };
@@ -75,6 +97,7 @@ module.exports = (api) => {
       if (s === 'published' && !cur.published_at) patch.published_at = new Date().toISOString();
     }
     if (!Object.keys(patch).length) fail(400, 'Nothing to change.');
+    placeSeats(patch, cur);
     patch.admin_edited = true;
     await db.update('vacancies', { id: `eq.${id}` }, patch);
     await ctx.audit(patch.status ? `vacancy.${patch.status === 'published' ? 'publish' : patch.status === 'closed' ? 'close' : patch.status}` : 'vacancy.update', { type: 'vacancy', id }, { fields: Object.keys(patch) });

@@ -204,7 +204,7 @@ async function offline() {
     assert.ok(/Disallow: \/admin\//.test(read('scripts/build_site.js')));
   });
   await test('no secrets committed', () => {
-    const files = require('child_process').execSync('git ls-files', { cwd: ROOT }).toString().split('\n').filter(f => /\.(js|json|sql|md|html|sh)$/.test(f));
+    const files = require('child_process').execSync('git ls-files', { cwd: ROOT }).toString().split('\n').filter(f => /\.(js|json|sql|md|html|sh)$/.test(f) && f !== 'scripts/admin/test.js'); // this file holds the patterns themselves
     for (const f of files) {
       const s = read(f);
       assert.ok(!/sb_secret_[A-Za-z0-9_-]{10,}|eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{20,}|-----BEGIN PRIVATE KEY-----|github_pat_[A-Za-z0-9_]{20,}/.test(s), 'possible secret in ' + f);

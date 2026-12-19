@@ -283,11 +283,10 @@ function fromDb(rows, local, { now = Date.now() } = {}) {
       }
     }
   }
-  const CAREERS = { en: {}, ar: {} };
-  for (const b of CAREERS_BLOCKS) {
-    const row = blk('careers', b.block);
-    for (const l of ['en', 'ar']) for (const k of b.keys) { const val = row ? asObj(row['data_' + l])[k] : undefined; CAREERS[l][k] = val === undefined ? L.CAREERS[l][k] : val; }
-  }
+  // Careers copy (landing + the two position pages) is maintained in scripts/site/careers.js.
+  // The old careers content_blocks described the earlier single-form page, so they are not applied;
+  // live seats and open/closed status come from the vacancies table (Admin -> Vacancies).
+  const CAREERS = L.CAREERS;
   const formRow = blk('careers', 'form');
   const careersVacancy = (formRow && asObj(formRow.data_en).vacancy) || L.careersVacancy;
 
