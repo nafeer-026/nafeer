@@ -4,7 +4,7 @@
   var A = window.A, h = A.h;
   function loading() { return h('div', { class: 'loading' }, h('span', { class: 'spinner' }), ' Loading…'); }
   function errorBox(el, e) { A.clear(el).appendChild(h('div', { class: 'notice error' }, e.message)); }
-  var MODULE_LABELS = { dashboard: 'Dashboard', recruitment: 'Recruitment', content: 'Website content', media: 'Media', seo: 'SEO', analytics: 'Analytics', settings: 'Settings', team: 'Team', security: 'Security' };
+  var MODULE_LABELS = { dashboard: 'Dashboard', recruitment: 'Recruitment', content: 'Website content', media: 'Media', seo: 'SEO', analytics: 'Analytics', settings: 'Settings', team: 'Team', security: 'Security', leads: 'Leads (website enquiries)' };
   var PRIVILEGED = ['users.manage', 'roles.manage'];
 
   /* role checkboxes used by invite + edit member */
@@ -93,7 +93,9 @@
     { any: ['applications.view_assigned'], not: ['applications.view'], text: 'See only the applications assigned to them' },
     { any: ['applications.download'], text: 'Open and download CVs, letters and photos' },
     { any: ['applications.edit'], text: 'Change application status and add notes' },
-    { any: ['recruitment.interview'], text: 'Invite applicants to Google Meet interviews and send assessments by email' },
+    { any: ['recruitment.interview'], text: 'Invite applicants to Google Meet interviews and send assessment, rejection and offer emails' },
+    { any: ['leads.manage'], text: 'Work on website enquiries (leads): status, assignment, notes, CSV export' },
+    { any: ['leads.view'], not: ['leads.manage'], text: 'See website enquiries (leads) and export them (read only)' },
     { any: ['applications.export'], text: 'Export applicants to CSV' },
     { any: ['applications.delete'], text: 'Archive or delete applications' },
     { any: ['vacancies.edit', 'vacancies.create', 'vacancies.publish'], text: 'Create and edit vacancies, open/close applications, change seats' },
@@ -118,7 +120,7 @@
   function accessGuide() {
     return h('section', { class: 'panel' }, h('h2', null, 'Giving someone access'),
       h('ol', null,
-        h('li', null, 'Pick a role below that matches what they should see. Ready-made: ', h('strong', null, 'Analytics Viewer'), ' (analytics + SEO, read only), ', h('strong', null, 'Applications Viewer'), ' (all applications and CVs, read only), ', h('strong', null, 'Interviewer'), ' (applications assigned to them, interviews and assessments), plus HR Manager, Co-Founder and the others.'),
+        h('li', null, 'Pick a role below that matches what they should see. Ready-made: ', h('strong', null, 'Analytics Viewer'), ' (analytics + SEO, read only), ', h('strong', null, 'Applications Viewer'), ' (all applications and CVs, read only), ', h('strong', null, 'Interviewer'), ' (applications assigned to them, interviews and assessments), ', h('strong', null, 'Leads Manager'), ' (website enquiries), plus HR Manager, Co-Founder and the others.'),
         h('li', null, 'Go to ', h('a', { href: '/admin/team/' }, 'Team'), ' → “Invite member” (or “Edit” on an existing member) and tick that role. They get an email to set their password and two-factor sign-in.'),
         h('li', null, 'Need something else? Use “+ New role” here, tick the boxes, and check the plain-language summary before saving.')),
       h('p', { class: 'hint' }, 'Access applies on their next click. Remove a role (or suspend the member) to take access away immediately.'));
@@ -260,20 +262,27 @@
     load();
     return el;
   }
-  var TPL_LABELS = { interview_en: 'Interview invitation · English', interview_ar: 'Interview invitation · Arabic', assessment_en: 'Assessment · English', assessment_ar: 'Assessment · Arabic' };
+  var TPL_LABELS = { receipt_en: 'Application received (automatic) · English', receipt_ar: 'Application received (automatic) · Arabic', interview_en: 'Interview invitation · English', interview_ar: 'Interview invitation · Arabic', assessment_en: 'Assessment · English', assessment_ar: 'Assessment · Arabic', rejection_en: 'Rejection · English', rejection_ar: 'Rejection · Arabic', acceptance_en: 'Acceptance / offer · English', acceptance_ar: 'Acceptance / offer · Arabic' };
   function templatesPanel() {
     var box = h('div', null, loading());
-    var el = h('section', { class: 'panel', id: 'set-email-templates' }, h('div', { class: 'panel-head' }, h('div', null, h('h2', null, 'Email templates'), h('div', { class: 'hint' }, 'Used to write interview invitations and assessment emails automatically. Staff can still edit each email before sending.'))), box);
+    var el = h('section', { class: 'panel', id: 'set-email-templates' }, h('div', { class: 'panel-head' }, h('div', null, h('h2', null, 'Email templates'), h('div', { class: 'hint' }, 'Used to write applicant emails automatically: the “application received” email (sent on its own after every application), interview invitations, assessments, rejections and offers. Staff can edit each email before sending.'))), box);
     A.api('GET', '/api/admin/email-templates').then(function (r) {
       A.clear(box);
-      box.appendChild(h('p', { class: 'hint' }, 'Placeholders: ', r.placeholders.map(function (p) { return h('code', { class: 'ph-tag' }, '{' + p + '}'); }), ' — {meet_link} is required in interview emails; {type}, {task} and {deadline} are for assessments.'));
+      var settings = r.settings || { receipt_email: true };
+      var rc = A.check('Send the “We received your application” email automatically after every application', settings.receipt_email);
+      rc.input.addEventListener('change', function () {
+        var want = rc.input.checked; rc.input.disabled = true;
+        A.api('PUT', '/api/admin/recruitment/settings', { receipt_email: want }).then(function () { A.toast(want ? 'Automatic receipt emails are on.' : 'Automatic receipt emails are off.', 'ok'); }).catch(function (e) { rc.input.checked = !want; A.fail(e); }).finally(function () { rc.input.disabled = false; });
+      });
+      box.appendChild(h('div', { class: 'field', id: 'set-receipt-email' }, rc.el, h('div', { class: 'hint' }, 'Sent from the connected Google account in the language the applicant used. If Google is not connected or sending fails, the application is still saved and its page shows “Receipt email not sent” with a button to send it later.')));
+      box.appendChild(h('p', { class: 'hint' }, 'Placeholders: ', r.placeholders.map(function (p) { return h('code', { class: 'ph-tag' }, '{' + p + '}'); }), ' — {name} and {position} work in every email; {meet_link} is required in interview emails; {type}, {task} and {deadline} are for assessments.'));
       var eds = {};
       Object.keys(TPL_LABELS).forEach(function (k) {
         var rtl = /_ar$/.test(k);
         var t = r.templates[k];
         var subj = A.input(t.subject, { maxlength: '200', dir: rtl ? 'rtl' : null }); var body = A.textarea(t.body, { rows: 12, dir: rtl ? 'rtl' : null });
         eds[k] = { subject: subj, body: body };
-        box.appendChild(h('details', { class: 'tpl', open: k === 'interview_en' ? true : null }, h('summary', null, TPL_LABELS[k], t.customised ? h('span', { class: 'badge b-new', style: { marginLeft: '.5rem' } }, 'Customised') : h('span', { class: 'badge', style: { marginLeft: '.5rem' } }, 'Default')),
+        box.appendChild(h('details', { class: 'tpl', open: k === 'receipt_en' ? true : null }, h('summary', null, TPL_LABELS[k], t.customised ? h('span', { class: 'badge b-new', style: { marginLeft: '.5rem' } }, 'Customised') : h('span', { class: 'badge', style: { marginLeft: '.5rem' } }, 'Default')),
           A.field('Subject', subj), A.field('Text', body),
           h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: function () { subj.value = r.defaults[k].subject; body.value = r.defaults[k].body; } }, 'Reset to default')));
       });

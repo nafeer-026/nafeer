@@ -34,7 +34,7 @@
     services: 'M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2l.9-5.5-4-3.9 5.5-.8L12 3Z', projects: 'M3 6h18v12H3V6Zm0 4h18', articles: 'M5 4h14v16H5V4Zm3 4h8M8 12h8M8 16h5', media: 'M4 5h16v14H4V5Zm3 10 3-4 3 3 2-2 3 3M9 9.5a1.5 1.5 0 1 0 0 .01',
     seo: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-4-4', analytics: 'M5 20V10m7 10V4m7 16v-7', team: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-6 9c0-3.3 2.7-6 6-6s6 2.7 6 6m1-9a3 3 0 1 0 0-6m2 15c0-2.5-1.3-4.6-3-5.6', roles: 'M12 3 19 6v5.5c0 4.4-3 8-7 9-4-1-7-4.6-7-9V6l7-3Z',
     activity: 'M3 12h4l3-8 4 16 3-8h4', settings: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm8 3-2-1 .5-2.2-1.6-1.6L14.7 8 13.5 6h-3L9.3 8l-2.2-.8-1.6 1.6L6 11l-2 1 2 1-.5 2.2 1.6 1.6 2.2-.8 1.2 2h3l1.2-2 2.2.8 1.6-1.6L18 13l2-1Z',
-    publish: 'M12 16V4m0 0-5 5m5-5 5 5M4 20h16', achievements: 'M8 4h8v5a4 4 0 0 1-8 0V4Zm0 2H5v1a3 3 0 0 0 3 3m8-4h3v1a3 3 0 0 1-3 3m-4 3v4m-4 3h8m-6-3h4', account: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 9c0-4.4 3.6-8 8-8s8 3.6 8 8', menu: 'M4 7h16M4 12h16M4 17h16', ext: 'M14 4h6v6m0-6-9 9M18 14v6H4V6h6'
+    publish: 'M12 16V4m0 0-5 5m5-5 5 5M4 20h16', leads: 'M4 6h16v12H4V6Zm0 1 8 6 8-6', achievements: 'M8 4h8v5a4 4 0 0 1-8 0V4Zm0 2H5v1a3 3 0 0 0 3 3m8-4h3v1a3 3 0 0 1-3 3m-4 3v4m-4 3h8m-6-3h4', account: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 9c0-4.4 3.6-8 8-8s8 3.6 8 8', menu: 'M4 7h16M4 12h16M4 17h16', ext: 'M14 4h6v6m0-6-9 9M18 14v6H4V6h6'
   };
   A.icon = function (name) { return A.svg('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }, A.svg('path', { d: ICONS[name] || ICONS.pages })); };
 
@@ -290,6 +290,7 @@
   /* ---------------- layout ---------------- */
   var NAV = [
     { group: 'Overview' }, { key: 'dashboard', label: 'Dashboard', perms: ['dashboard.view'] },
+    { group: 'Sales' }, { key: 'leads', label: 'Leads', perms: ['leads.view', 'leads.manage'] },
     { group: 'Recruitment' }, { key: 'applications', label: 'Applications', perms: ['applications.view', 'applications.view_assigned'] }, { key: 'vacancies', label: 'Vacancies', perms: ['vacancies.view'] },
     { group: 'Website' }, { key: 'pages', label: 'Pages', perms: ['pages.view', 'pages.edit'] }, { key: 'services', label: 'Services', perms: ['services.view'] }, { key: 'projects', label: 'Portfolio', perms: ['projects.view'] },
     { key: 'articles', label: 'Blog', perms: ['articles.view'] }, { key: 'media', label: 'Media', perms: ['media.view'] }, { key: 'seo', label: 'SEO', perms: ['seo.edit', 'seo.view'] },
@@ -306,7 +307,9 @@
       if (n.group) { pendingGroup = n.group; return; }
       if (n.perms.length && !A.canAny(n.perms)) return;
       if (pendingGroup) { nav.appendChild(h('div', { class: 'nav-group' }, pendingGroup)); pendingGroup = null; }
-      nav.appendChild(h('a', { href: '/admin/' + n.key + '/', 'aria-current': n.key === page ? 'page' : null }, A.icon(n.key), n.label));
+      var link = h('a', { href: '/admin/' + n.key + '/', 'aria-current': n.key === page ? 'page' : null }, A.icon(n.key), n.label);
+      nav.appendChild(link);
+      if (n.key === 'leads') A.leadBadge = link;
     });
     var side = h('aside', { class: 'side', id: 'side' },
       h('a', { class: 'side-brand', href: '/admin/dashboard/' }, h('img', { src: '/assets/images/brand/nafeer-emblem.webp', alt: '', width: '34', height: '34' }), h('span', null, h('strong', null, 'NAFEER'), h('small', null, 'ADMIN'))),
@@ -322,9 +325,17 @@
     side.addEventListener('click', function (e) { if (e.target.closest('a') && window.innerWidth < 860) side.classList.remove('open'); });
     document.addEventListener('click', function (e) { if (side.classList.contains('open') && !side.contains(e.target) && !e.target.closest('.menu-btn')) side.classList.remove('open'); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') side.classList.remove('open'); });
+    if (A.leadBadge) A.refreshLeadBadge();
     var app = document.getElementById('app'); A.clear(app); app.className = '';
     app.appendChild(h('div', { class: 'shell' }, side, h('div', { class: 'main' }, top, content)));
     return content;
+  };
+  /* Number of New leads next to "Leads" in the menu. */
+  A.refreshLeadBadge = function (n) {
+    var link = A.leadBadge; if (!link) return;
+    function show(k) { var b = link.querySelector('.nav-count'); if (!k) { if (b) b.remove(); return; } if (!b) { b = h('span', { class: 'nav-count' }); link.appendChild(b); } b.textContent = String(k); b.setAttribute('aria-label', k + ' new'); }
+    if (typeof n === 'number') return show(n);
+    A.api('GET', '/api/admin/leads', undefined, { params: { per: 1 }, noRedirect: true }).then(function (r) { show(r.counts.new || 0); }).catch(function () {});
   };
   A.head = function (title, sub, actions, crumb) {
     return h('div', { class: 'page-head' }, h('div', null, crumb ? h('div', { class: 'crumb' }, crumb) : null, h('h1', null, title), sub ? h('p', null, sub) : null), actions ? h('div', { class: 'btn-row' }, actions) : null);

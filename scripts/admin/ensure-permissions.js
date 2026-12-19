@@ -4,7 +4,7 @@
  * Admin → Roles & permissions, and that the optional starter roles exist. Insert-only and idempotent:
  *   - a permission is created once; the first time, it is granted to the roles in DEFAULT_GRANTS
  *   - a starter role is created once (with its permissions); if it already exists it is left exactly as it is
- * Changes made later in the admin are never overridden. Migrations 0006 and 0007 do the same in SQL.
+ * Changes made later in the admin are never overridden. Migrations 0006, 0007 and 0008 do the same in SQL.
  *
  * Runs automatically during the production build (scripts/build_site.js) and can be run by hand:
  *   SUPABASE_URL=… SUPABASE_SERVICE_KEY=… node scripts/admin/ensure-permissions.js
@@ -15,18 +15,21 @@ const PERMISSIONS = [
   { key: 'achievements.manage', module: 'team', description: 'Add, edit and delete team achievements' },
   { key: 'recruitment.interview', module: 'recruitment', description: 'Schedule interviews (Google Meet) and send interview and assessment emails' },
   { key: 'seo.view', module: 'seo', description: 'View the SEO overview and Google Search Console rankings (read only)' },
-  { key: 'analytics.view', module: 'analytics', description: 'View analytics and reports' }
+  { key: 'analytics.view', module: 'analytics', description: 'View analytics and reports' },
+  { key: 'leads.view', module: 'leads', description: 'View website enquiries (leads) and export them as CSV' },
+  { key: 'leads.manage', module: 'leads', description: 'Update leads: status, assignment, notes, delete' }
 ];
 const DEFAULT_GRANTS = {
-  'Co-Founder': ['achievements.view', 'achievements.manage', 'recruitment.interview', 'seo.view'],
+  'Co-Founder': ['achievements.view', 'achievements.manage', 'recruitment.interview', 'seo.view', 'leads.view', 'leads.manage'],
   'HR Manager': ['achievements.view', 'achievements.manage', 'recruitment.interview'],
-  'Marketing Manager': ['seo.view']
+  'Marketing Manager': ['seo.view', 'leads.view']
 };
 /** Optional ready-made roles for giving someone limited access. Created only when missing. */
 const STARTER_ROLES = [
   { name: 'Analytics Viewer', description: 'Read-only: dashboard, analytics (Clarity, Search Console) and the SEO overview', permissions: ['dashboard.view', 'analytics.view', 'seo.view'] },
   { name: 'Applications Viewer', description: 'Read-only: every application, CVs and documents, vacancies', permissions: ['dashboard.view', 'applications.view', 'applications.download', 'vacancies.view'] },
-  { name: 'Interviewer', description: 'Applications assigned to them: open CVs, update status, schedule interviews and send assessments', permissions: ['dashboard.view', 'applications.view_assigned', 'applications.edit', 'applications.download', 'recruitment.interview', 'vacancies.view'] }
+  { name: 'Interviewer', description: 'Applications assigned to them: open CVs, update status, schedule interviews and send assessments', permissions: ['dashboard.view', 'applications.view_assigned', 'applications.edit', 'applications.download', 'recruitment.interview', 'vacancies.view'] },
+  { name: 'Leads Manager', description: 'Website enquiries: view, assign, update status, add notes and export leads', permissions: ['dashboard.view', 'leads.view', 'leads.manage'] }
 ];
 
 async function ensurePermissions({ log = console.log, db: dbOverride } = {}) {

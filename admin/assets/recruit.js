@@ -184,19 +184,49 @@
       params: function (quiet) { if (!F.task.value.trim()) { if (!quiet) A.toast('Describe the task first.', 'error'); return null; } return { type: F.type.value, type_other: F.other.value, task: F.task.value, deadline_date: F.date.value, deadline_time: F.time.value, tz: F.tz.value, lang: F.lang.value }; },
       done: function () { A.toast('Assessment sent. Status set to Assessment.', 'ok'); reload(); } });
   }
+  /* Rejection or acceptance / offer: auto-written polite email (EN/AR), editable, then status Rejected / Hired. */
+  var DECISION = {
+    rejection: { title: 'Send rejection', send: 'Send rejection', status: 'Rejected', check: 'Set the status to Rejected after sending', done: 'Rejection sent. Status set to Rejected.' },
+    acceptance: { title: 'Send acceptance / offer', send: 'Send offer', status: 'Hired', check: 'Set the status to Hired after sending', done: 'Offer sent. Status set to Hired.' }
+  };
+  function decisionModal(a, rc, kind, reload) {
+    var D = DECISION[kind];
+    var F = { lang: langSelect(rc) };
+    var setSt = A.check(D.check, true);
+    emailModal({ rc: rc, title: D.title, sendLabel: D.send, draftUrl: '/api/admin/applications/' + a.id + '/decision/draft', sendUrl: '/api/admin/applications/' + a.id + '/decision',
+      fields: h('div', null, h('div', { class: 'grid-3' }, A.field('Email language', F.lang), h('div'), h('div'))),
+      extra: h('div', { class: 'field' }, setSt.el, h('div', { class: 'hint' }, 'Written from Website settings → Email templates (' + (kind === 'rejection' ? 'Rejection' : 'Acceptance / offer') + '). It is sent from the connected Google account and recorded in the activity log.')),
+      watch: [F.lang],
+      params: function () { return { kind: kind, lang: F.lang.value, set_status: setSt.input.checked }; },
+      done: function (r) { A.toast(r.status ? D.done : 'Email sent.', 'ok'); reload(); } });
+  }
+  var EMAIL_KIND = { rejection: 'Rejection email', acceptance: 'Acceptance / offer email' };
+  /* "We received your application" email: shown on the application page. */
+  function receiptLine(a, canSend, reload) {
+    var r = a.answers && a.answers.receipt_email;
+    if (!r) return h('span', { class: 'hint' }, 'Not recorded (application received before automatic emails)');
+    if (r.status === 'sent') return h('span', null, 'Sent ' + A.dateTime(r.at) + (r.from ? ' from ' + r.from : ''));
+    return h('span', null, h('span', { class: 'badge b-rejected' }, r.status === 'off' ? 'Not sent (switched off)' : 'Receipt email not sent'), ' ', h('span', { class: 'hint' }, r.reason || ''),
+      canSend ? h('button', { type: 'button', class: 'btn btn-sm', style: { marginLeft: '.4rem' }, onclick: function (e) { A.busy(e.currentTarget, A.api('POST', '/api/admin/applications/' + a.id + '/receipt', {})).then(function () { A.toast('Receipt email sent.', 'ok'); reload(); }).catch(A.fail); } }, 'Send receipt now') : null);
+  }
   function notesEditor(x, url, done) {
     var ta = A.textarea(x.notes || '', { rows: 4 });
     A.modal({ title: 'Notes', body: A.field('Internal notes (not sent to the applicant)', ta), actions: [{ label: 'Cancel' }, { label: 'Save', kind: 'btn-primary', onClick: function (close) { A.api('PATCH', url, { notes: ta.value }).then(function () { close(); A.toast('Saved.', 'ok'); done(); }).catch(A.fail); return false; } }] });
   }
   function recruitmentPanel(a, d, reload) {
     var box = h('div', null, h('div', { class: 'loading' }, 'Loading…'));
-    var panel = h('section', { class: 'panel', id: 'interviews' }, h('h2', null, 'Interviews & assessments'), box);
+    var panel = h('section', { class: 'panel', id: 'interviews' }, h('h2', null, 'Interviews, assessments & emails'), box);
     var rcP = A.api('GET', '/api/admin/applications/' + a.id + '/recruitment');
     rcP.then(function (rc) {
       A.clear(box);
       var canSend = rc.can_send;
       if (canSend && !rc.google.connected) box.appendChild(googleGate(rc));
-      if (!rc.interviews.length && !rc.assessments.length) box.appendChild(h('p', { class: 'hint' }, 'None yet.' + (canSend ? ' Use “Invite to interview” or “Send assessment” at the top of the page.' : '')));
+      if (!rc.interviews.length && !rc.assessments.length && !(rc.emails || []).length) box.appendChild(h('p', { class: 'hint' }, 'None yet.' + (canSend ? ' Use “Invite to interview” or “Send assessment” at the top of the page.' : '')));
+      (rc.emails || []).forEach(function (x) {
+        box.appendChild(h('div', { class: 'rec-item' },
+          h('div', { class: 'rec-top' }, h('strong', null, EMAIL_KIND[x.kind] || 'Email'), A.badge(x.kind === 'rejection' ? 'rejected' : 'hired'), h('span', { class: 'hint' }, 'Sent ' + A.dateTime(x.email.sent_at) + ' from ' + x.email.from + (x.created_by ? ' by ' + (x.created_by.name || x.created_by.email) : ''))),
+          h('div', { class: 'btn-row' }, h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: function () { A.modal({ title: x.email.subject, wide: true, body: h('pre', { class: 'mail-view', dir: x.lang === 'ar' ? 'rtl' : 'ltr' }, x.email.body) }); } }, 'View email'))));
+      });
       rc.interviews.forEach(function (x) {
         var url = '/api/admin/interviews/' + x.id;
         var set = function (st) { return function (e) { A.busy(e.currentTarget, A.api('PATCH', url, { status: st })).then(function () { A.toast('Saved.', 'ok'); reload(); }).catch(A.fail); }; };
@@ -243,6 +273,8 @@
       if (d.can_interview) {
         actions.push(h('button', { class: 'btn btn-primary', type: 'button', onclick: function (e) { A.busy(e.currentTarget, rec.rc).then(function (rc) { inviteModal(a, rc, reload); }).catch(A.fail); } }, 'Invite to interview'));
         actions.push(h('button', { class: 'btn', type: 'button', onclick: function (e) { A.busy(e.currentTarget, rec.rc).then(function (rc) { assessmentModal(a, rc, reload); }).catch(A.fail); } }, 'Send assessment'));
+        actions.push(h('button', { class: 'btn', type: 'button', onclick: function (e) { A.busy(e.currentTarget, rec.rc).then(function (rc) { decisionModal(a, rc, 'acceptance', reload); }).catch(A.fail); } }, 'Send offer'));
+        actions.push(h('button', { class: 'btn btn-danger', type: 'button', onclick: function (e) { A.busy(e.currentTarget, rec.rc).then(function (rc) { decisionModal(a, rc, 'rejection', reload); }).catch(A.fail); } }, 'Send rejection'));
       }
       root.appendChild(h('div', { class: 'crumb' }, h('a', { href: '/admin/applications/' }, '← All applications')));
       root.appendChild(h('div', { class: 'cand-head panel' },
@@ -251,6 +283,8 @@
           h('div', { class: 'btn-row', style: { marginTop: '.5rem' } }, A.badge(a.status), ap.country ? h('span', { class: 'badge' }, ap.country) : null, a.lang === 'ar' ? h('span', { class: 'badge' }, 'Applied in Arabic') : null)),
         actions.length ? h('div', { class: 'btn-row cand-actions' }, actions) : null));
       if (a.archived) root.appendChild(h('div', { class: 'notice warn' }, 'This application is archived.'));
+      var rcpt = a.answers && a.answers.receipt_email;
+      if (rcpt && rcpt.status === 'not_sent') root.appendChild(h('div', { class: 'notice warn' }, h('strong', null, 'Receipt email not sent. '), 'The applicant did not get the “We received your application” email (' + (rcpt.reason || 'unknown reason') + '). ', d.can_interview ? 'Use “Send receipt now” in the Applicant panel once Google is connected.' : ''));
       var left = h('div');
       var links = a.links || {};
       left.appendChild(h('section', { class: 'panel' }, h('h2', null, 'Applicant'),
@@ -263,7 +297,8 @@
           h('dt', null, 'Form language'), h('dd', null, a.lang === 'ar' ? 'Arabic' : 'English'),
           h('dt', null, 'Portfolio / previous work'), h('dd', null, links.portfolio ? h('a', { href: links.portfolio, target: '_blank', rel: 'noopener noreferrer' }, links.portfolio) : '—'),
           h('dt', null, 'LinkedIn'), h('dd', null, links.linkedin ? h('a', { href: links.linkedin, target: '_blank', rel: 'noopener noreferrer' }, links.linkedin) : '—'),
-          h('dt', null, 'Privacy consent'), h('dd', null, A.dateTime(a.consent_at)))));
+          h('dt', null, 'Privacy consent'), h('dd', null, A.dateTime(a.consent_at)),
+          h('dt', null, 'Receipt email'), h('dd', null, receiptLine(a, d.can_interview, reload)))));
       left.appendChild(h('section', { class: 'panel' }, h('h2', null, 'Motivation'), h('p', { style: { whiteSpace: 'pre-wrap' }, dir: 'auto' }, a.motivation || '—')));
       var answers = a.answers || {};
       if (answers.comments) left.appendChild(h('section', { class: 'panel' }, h('h2', null, 'Additional comments'), h('p', { style: { whiteSpace: 'pre-wrap' }, dir: 'auto' }, answers.comments)));

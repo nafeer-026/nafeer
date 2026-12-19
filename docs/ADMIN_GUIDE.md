@@ -55,12 +55,13 @@ Permissions are deny-by-default: a member can only do what one of their roles al
 | Analytics Viewer (starter) | Read only: dashboard, Analytics (Clarity, Search Console, recruitment reports, CSV/PDF) and the SEO overview. |
 | Applications Viewer (starter) | Read only: every application with CVs/documents, and vacancies. |
 | Interviewer (starter) | Applications assigned to them: open CVs, change status, invite to Google Meet interviews and send assessments. |
+| Leads Manager (starter) | Website enquiries (Leads): view, assign, change status, add notes, export CSV, delete spam. |
 
-The three starter roles are created once by the production build (and by migration 0007) and are then yours to change. *Roles & permissions* and *Team* show, in plain words, what each role and each member can do, so you can check before giving someone access.
+The starter roles are created once by the production build (and by migrations 0007 / 0008) and are then yours to change. *Roles & permissions* and *Team* show, in plain words, what each role and each member can do, so you can check before giving someone access.
 
 **Giving someone access** (for example analytics only): *Team → Invite member* (or *Edit* on an existing member) → tick the role (e.g. *Analytics Viewer*). They get an email to set a password and 2FA. Access changes apply on their next click; remove the role or suspend the member to take it away.
 
-New permissions: **recruitment.interview** (schedule interviews and send interview/assessment emails; given to Co-Founder and HR Manager) and **seo.view** (SEO overview + rankings, read only).
+New permissions: **recruitment.interview** (schedule interviews and send interview, assessment, rejection and offer emails; given to Co-Founder and HR Manager), **seo.view** (SEO overview + rankings, read only), **leads.view** (see and export website enquiries; given to Co-Founder and Marketing Manager) and **leads.manage** (change status, assign, notes, delete; given to Co-Founder).
 
 *Roles & permissions → New role* creates a custom role: tick the permissions per module (Recruitment, Website content, Media, SEO, Analytics, Settings, Team, Security). Examples:
 
@@ -83,12 +84,28 @@ One-time setup: *Website settings → Integrations → Connect Google*, sign in 
 - **Invite to interview** (top of an application; needs *recruitment.interview*): choose date, time, time zone (default Malaysia time), duration and email language (defaults to the language the applicant used). The invitation email is written automatically from the template; edit anything, then *Create Meet & send*. The admin creates a Google Calendar event with a Google Meet link in the company calendar, puts the link into the email, sends it from Gmail and sets the status to *Interview*. The applicant receives only this email.
 - The *Interviews & assessments* panel lists each interview with **Join Meet**, *Mark completed*, *No-show*, *Notes*, *View email* and *Cancel interview* (deletes the calendar event; tell the applicant yourself). Upcoming interviews also appear at the top of *Applications* and on the *Dashboard*.
 - **Send assessment**: choose the type (Video, Social media post, Written task, Other), describe the task, set the deadline; the email is written automatically, edit and send. Status becomes *Assessment*. Mark it *Work received*, *Passed* or *Failed* when the applicant replies (their reply arrives in the Gmail inbox).
-- **Email templates**: *Website settings → Email templates* (English and Arabic, for interviews and assessments). Placeholders: `{name}` `{position}` `{date}` `{time}` `{duration}` `{meet_link}` `{type}` `{task}` `{deadline}`. Interview emails must keep `{meet_link}`. *Reset to default* restores the original text.
-- Every email sent, every interview scheduled/cancelled and every template change is in the activity log (who, to whom, when). The Google refresh token is stored encrypted (AES-256-GCM) and never shown.
+- **“We received your application” email (automatic)**: right after every successful application the candidate gets a confirmation email from the connected Gmail account, in English or Arabic depending on the form they used. If Google is not connected (or the send fails), the application is still saved and its page shows **Receipt email not sent** with the reason and a **Send receipt now** button (use it after connecting Google). Older applications show “Not recorded”. Turn the automatic email on/off in *Website settings → Email templates* (on by default).
+- **Send rejection** (top of an application; needs *recruitment.interview*): a polite rejection email is written automatically in the applicant's language (switch EN/AR in the window), edit anything, *Send rejection*. The status becomes *Rejected* (untick the box to keep the status).
+- **Send offer** (acceptance / offer): same, with the acceptance template; the status becomes *Hired* unless you untick the box. Sent emails are listed in the *Interviews, assessments & emails* panel (*View email*).
+- **Email templates**: *Website settings → Email templates*, English and Arabic for: application received (automatic), interview, assessment, rejection, acceptance / offer. Placeholders: `{name}` `{position}` (all emails), `{date}` `{time}` `{duration}` `{meet_link}` (interviews), `{type}` `{task}` `{deadline}` (assessments). Interview emails must keep `{meet_link}`. *Reset to default* restores the original text (then *Save templates*).
+- Every email sent (`email.send`, including the automatic receipt), every receipt that could not be sent (`email.not_sent`), every interview scheduled/cancelled and every template or setting change is in the activity log (who, to whom, when). The Google refresh token is stored encrypted (AES-256-GCM) and never shown.
 - Until migration 0007 is applied, the *Assessment* status is kept in a small settings record and shown everywhere the same way; the migration moves it into the table.
 - Assign an application to a team member (for Recruitment Assistants, who only see what is assigned to them).
 - *Export CSV* (needs the export permission) downloads the current filtered list; exports are logged.
 - Archive to hide old applications; delete removes the application and its files permanently.
+
+## Leads (website enquiries)
+
+Every contact / quote form on the website (home page and contact page, English and Arabic) now **saves the enquiry in the admin first**, then opens WhatsApp or the email app for the visitor exactly as before. Saving never blocks or delays WhatsApp/email: if saving fails, the visitor still reaches you.
+
+- *Leads* (menu → Sales; needs **leads.view** or **leads.manage**): newest first, with tabs per status (**New, Contacted, Qualified, Won, Lost**) and counts, search (name, email, phone, company, message), filters by service, assignee and date. The number of **New** leads shows next to *Leads* in the menu and as the **New leads** card on the *Dashboard*.
+- Each row and each lead page has **WhatsApp** (opens a chat with the number they gave, `wa.me/<number>`) and **Email** buttons.
+- Open a lead to see the message, contact details, company, service, budget (when the form asks for it), the page it was sent from, the form, the language, the referrer and the campaign (UTM source / medium / campaign / term / content, kept for the whole visit).
+- With **leads.manage**: change the status, assign it to a team member, add notes. Notes, status changes and assignments form the lead's **timeline** (who and when). *Delete permanently* is for spam or tests only; use *Lost* for real enquiries.
+- **Export CSV** downloads the current filtered list (with UTM columns, assignee and notes). Exports are logged.
+- Every lead received, status change, assignment, note, export and deletion is in the activity log (`lead.*`).
+- Protection: hidden honeypot field (bots get a fake “thank you” and nothing is stored), at most 8 enquiries per hour per connection and 5 per day per email/phone, Origin check, validation in both languages. The visitor's IP is stored only as a one-way hash.
+- Storage: until migration 0008 is applied, leads are kept in a settings record (up to 3,000 newest); after it, they live in the `leads` table (the API switches automatically and the migration copies existing leads).
 
 ## Vacancies
 

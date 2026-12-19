@@ -163,6 +163,12 @@
         if (c.applications_7d !== undefined) cards.appendChild(card('Applications, last 7 days', c.applications_7d, null, '/admin/applications/'));
         cards.appendChild(card('Shortlisted / assessment / interview', (s.shortlisted || 0) + (s.assessment || 0) + (s.interview || 0), (s.hired || 0) + ' hired', '/admin/applications/?status=shortlisted'));
       }
+      if (c.leads) {
+        var lc = card('New leads', c.leads.new, c.leads.new ? c.leads.new + ' waiting for a reply · ' + c.leads.last_7d + ' in the last 7 days' : c.leads.total + ' in total · ' + c.leads.last_7d + ' in the last 7 days', '/admin/leads/?status=new');
+        if (c.leads.new) lc.classList.add('has-new');
+        cards.insertBefore(lc, cards.firstChild);
+        if (A.refreshLeadBadge) A.refreshLeadBadge(c.leads.new || 0);
+      }
       if (c.active_vacancies !== undefined) cards.appendChild(card('Open vacancies', c.active_vacancies, null, '/admin/vacancies/'));
       if (c.content) {
         cards.appendChild(card('Published articles', c.content.article.published, c.content.article.draft + ' drafts · ' + c.content.article.scheduled + ' scheduled', '/admin/articles/'));

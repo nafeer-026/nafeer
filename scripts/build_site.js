@@ -18,7 +18,7 @@ const { LEGAL, EFFECTIVE: LEGAL_DATE } = require('./site/legal');
 
 const ROOT = path.resolve(__dirname, '..');
 const BASE = 'https://nafeerdigital.com';
-const VERSION = '5.9.2'; // 5.9.2: Privacy/Terms footer links (5.9.1: closed-vacancy notice style; 5.9.0: Microsoft Clarity loader in site.js)
+const VERSION = '5.10.0'; // 5.10.0: enquiry forms also save the lead to the admin (POST /api/lead) before WhatsApp/email; 5.9.2: Privacy/Terms footer links (5.9.1: closed-vacancy notice style; 5.9.0: Microsoft Clarity loader in site.js)
 const CAREERS_JS_VERSION = '2.1.0'; // careers: seats + position application forms (assets/js/careers.js)
 const BUILD_DATE = '2026-12-15';
 const LANGS = ['en', 'ar'];
@@ -409,8 +409,9 @@ function enquiryForm(l, { id = 'enquiry', heading = 'h2' } = {}) {
   <${heading} class="form-title">${f.title}</${heading}>
   <p class="form-intro">${f.intro}</p>
   <noscript><p class="form-status is-error">${f.noscript}</p></noscript>
-  <form class="enquiry-form" novalidate data-enquiry data-wa-number="${WA}" data-email="${esc(T[l].email)}" data-msgs="${esc(JSON.stringify(msgs))}">
+  <form class="enquiry-form" novalidate data-enquiry data-lead-api="/api/lead/" data-form-id="${id}" data-lang="${l}" data-wa-number="${WA}" data-email="${esc(T[l].email)}" data-msgs="${esc(JSON.stringify(msgs))}">
     <div class="form-status" role="alert" aria-live="assertive" data-form-status hidden></div>
+    <div class="hp-field" aria-hidden="true"><label for="${id}-website">${l === 'ar' ? 'اترك هذا الحقل فارغاً' : 'Leave this field empty'}</label><input id="${id}-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
     <div class="field-row">
       <div class="field"><label for="${id}-name">${f.name}${req}</label><input id="${id}-name" name="name" type="text" autocomplete="name" required aria-describedby="${id}-name-err"><p class="field-error" id="${id}-name-err" data-error-for="name"></p></div>
       <div class="field"><label for="${id}-email">${f.email}${req}</label><input id="${id}-email" name="email" type="email" autocomplete="email" inputmode="email" dir="ltr" required aria-describedby="${id}-email-err"><p class="field-error" id="${id}-email-err" data-error-for="email"></p></div>

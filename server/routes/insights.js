@@ -82,6 +82,9 @@ module.exports = (api) => {
     if (ctx.can('articles.view') || ctx.can('projects.view') || ctx.can('services.view')) jobs.push((async () => { out.cards.content = await contentCounts(); })());
     if (ctx.can('logs.view')) jobs.push((async () => { out.recent_activity = await db.select('activity_log', { select: 'id,actor_email,action,target_type,target_id,created_at', order: 'created_at.desc', limit: 10 }); })());
     else jobs.push((async () => { out.recent_activity = await db.select('activity_log', { actor_id: `eq.${ctx.user.id}`, select: 'id,actor_email,action,target_type,target_id,created_at', order: 'created_at.desc', limit: 10 }); out.activity_scope = 'mine'; })());
+    if (ctx.can('leads.view') || ctx.can('leads.manage')) jobs.push((async () => {
+      try { out.cards.leads = await require('./leads').leadCounts(); } catch (e) { console.error('lead counts', e.message); }
+    })());
     jobs.push((async () => {
       const [pe, pb] = await Promise.all([db.count('entries', { pending: 'not.is.null' }), db.count('content_blocks', { pending: 'not.is.null' })]);
       out.cards.awaiting_approval = pe + pb;

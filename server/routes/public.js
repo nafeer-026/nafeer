@@ -6,6 +6,7 @@ const { fail, multipartBody, ipHash } = require('../http');
 const v = require('../validate');
 const { limit } = require('../ratelimit');
 const { sniff } = require('../files');
+const applicantMail = require('../applicant-mail');
 
 const MAX_TOTAL = Math.floor(4.4 * 1024 * 1024); // Vercel request body limit is 4.5 MB
 const DOC_TYPES = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
@@ -141,6 +142,7 @@ module.exports = (api) => {
     }
     for (const k of Object.keys(files)) if (!FILES[k]) fail(400, 'Unexpected file.');
 
+    const answers = comments ? { comments } : {};
     const uploaded = [];
     try {
       for (const s of Object.values(stored)) { await storage.upload('applicant-docs', s.path, s.data, s.mime); uploaded.push(s.path); }
@@ -148,7 +150,7 @@ module.exports = (api) => {
       await db.insert('applications', [{
         id, applicant_id: applicant.id, vacancy_id: vac.id, position_label: positions.join(', '), positions, languages,
         motivation, links: Object.assign({}, link ? { portfolio: link } : {}, linkedin ? { linkedin } : {}),
-        answers: comments ? { comments } : {}, cv_path: stored.cv && stored.cv.path, letter_path: stored.letter ? stored.letter.path : null,
+        answers, cv_path: stored.cv && stored.cv.path, letter_path: stored.letter ? stored.letter.path : null,
         photo_path: stored.photo ? stored.photo.path : null, consent_at: new Date().toISOString(), source_ip_hash: ipHash(req), lang, status: 'new'
       }], { returning: false });
       await db.insert('application_status_history', [{ application_id: id, from_status: null, to_status: 'new' }], { returning: false });
@@ -157,6 +159,11 @@ module.exports = (api) => {
       throw e;
     }
     await ctx.audit('application.submitted', { type: 'application', id }, { vacancy: vac.slug, files: Object.keys(stored) });
+    // "We received your application" email. Never fails the application: the outcome is recorded on it instead.
+    await applicantMail.sendReceipt({
+      app: { id, answers }, to: { name, email }, lang,
+      position: lang === 'ar' ? (vac.title_ar || vac.title_en) : vac.title_en, audit: ctx.audit
+    });
     return { __status: 201, body: { ok: true, message: M.ok } };
   });
 };

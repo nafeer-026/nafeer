@@ -16,8 +16,12 @@
  *   POST   /api/admin/applications/:id/assessments/draft   auto-written assessment email
  *   POST   /api/admin/applications/:id/assessments         send the edited assessment email
  *   PATCH  /api/admin/assessments/:aid                     status sent | submitted | passed | failed, notes
- *   GET    /api/admin/email-templates                      templates (saved or default)
+ *   POST   /api/admin/applications/:id/decision/draft      auto-written rejection or acceptance / offer email
+ *   POST   /api/admin/applications/:id/decision            send it and (by default) set the status to Rejected / Hired
+ *   POST   /api/admin/applications/:id/receipt             send the "We received your application" email now
+ *   GET    /api/admin/email-templates                      templates (saved or default) + automatic email settings
  *   PUT    /api/admin/email-templates                      save templates (empty field = default)
+ *   PUT    /api/admin/recruitment/settings                 { receipt_email: true|false }
  */
 const crypto = require('crypto');
 const { db } = require('../supabase');
@@ -28,6 +32,7 @@ const google = require('../google');
 const mail = require('../recruit-mail');
 const stages = require('../stages');
 const { loadVisible } = require('./applications');
+const applicantMail = require('../applicant-mail');
 
 const KEY = '_recruitment';
 const SEND = ['recruitment.interview'];
@@ -35,9 +40,10 @@ const READ = ['recruitment.interview', 'applications.view', 'applications.view_a
 const TEMPLATE_PERMS = ['recruitment.interview', 'settings.edit'];
 const INTERVIEW_STATUSES = ['scheduled', 'completed', 'no_show', 'cancelled'];
 const ASSESSMENT_STATUSES = ['sent', 'submitted', 'passed', 'failed', 'cancelled'];
-const EMPTY = { interviews: [], assessments: [] };
+const EMPTY = { interviews: [], assessments: [], emails: [] };
+const DECISIONS = { rejection: { status: 'rejected', label: 'Rejection' }, acceptance: { status: 'hired', label: 'Acceptance / offer' } };
 
-async function store() { try { return Object.assign({ interviews: [], assessments: [] }, (await kv.get(KEY)).value || {}); } catch (_) { return Object.assign({}, EMPTY, { interviews: [], assessments: [] }); } }
+async function store() { try { return Object.assign({ interviews: [], assessments: [], emails: [] }, (await kv.get(KEY)).value || {}); } catch (_) { return { interviews: [], assessments: [], emails: [] }; } }
 const nowIso = () => mail.isoUtc(new Date());
 const who = ctx => ({ id: ctx.user.id, email: ctx.user.email, name: ctx.user.full_name || null });
 
@@ -118,6 +124,8 @@ module.exports = (api) => {
     return {
       interviews: s.interviews.filter(x => x.application_id === row.id).sort((a, b) => Date.parse(b.start_utc) - Date.parse(a.start_utc)),
       assessments: s.assessments.filter(x => x.application_id === row.id).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)),
+      emails: (s.emails || []).filter(x => x.application_id === row.id).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)),
+      receipt: (row.answers && row.answers.receipt_email) || null,
       google: { connected: Boolean(g.connected), email: g.email || null, needs_reconnect: Boolean(g.needs_reconnect), configured: Boolean(g.configured) },
       can_send: ctx.can('recruitment.interview'), lang: row.lang === 'ar' ? 'ar' : 'en',
       timezones: Object.entries(mail.TIMEZONES).map(([id, l]) => ({ id, label: l.en })), default_tz: mail.DEFAULT_TZ,
@@ -271,9 +279,63 @@ module.exports = (api) => {
     return { ok: true, assessment: updated };
   });
 
+  /* ---------- rejection / acceptance (offer) ---------- */
+  const decisionKind = body => v.oneOf(body.kind, 'Email type', Object.keys(DECISIONS));
+  function decisionValues(row, lang) { return { name: applicantOf(row).name, position: positionOf(row, lang) }; }
+
+  api.post('/api/admin/applications/:id/decision/draft', { auth: true, perm: SEND }, async (ctx) => {
+    const row = await loadVisible(ctx, ctx.params.id);
+    const body = await jsonBody(ctx.req);
+    const kind = decisionKind(body); const lang = langOf(body, row);
+    const tpl = (await mail.loadTemplates())[`${kind}_${lang}`];
+    const values = decisionValues(row, lang);
+    return { kind, lang, subject: mail.render(tpl.subject, values), body: mail.render(tpl.body, values), to: applicantOf(row), status_after: DECISIONS[kind].status };
+  });
+
+  api.post('/api/admin/applications/:id/decision', { auth: true, perm: SEND }, async (ctx) => {
+    const row = await loadVisible(ctx, ctx.params.id);
+    const body = await jsonBody(ctx.req);
+    const kind = decisionKind(body); const lang = langOf(body, row);
+    const email = emailFrom(body);
+    const to = applicantOf(row);
+    const setStatus = body.set_status !== false;
+    const values = decisionValues(row, lang);
+    const subject = mail.render(email.subject, values); const text = mail.render(email.body, values);
+    let sent;
+    try { sent = await google.sendGmail({ to: to.email, toName: to.name, subject, text, rtl: lang === 'ar' }); }
+    catch (e) { sendError(e); }
+    const rec = { id: crypto.randomUUID(), application_id: row.id, kind, applicant: to, position: positionOf(row, 'en'), lang,
+      email: Object.assign(sent, { subject, body: text, sent_at: nowIso() }), created_by: who(ctx), created_at: nowIso() };
+    await kv.update(KEY, cur => { cur.emails = (cur.emails || []).concat(rec); return cur; }, { empty: EMPTY });
+    let st = null;
+    if (setStatus) st = await stages.setStatus(row, DECISIONS[kind].status, ctx.user.id).catch(e => { console.error('decision status', e.message); return null; });
+    await ctx.audit('email.send', { type: 'application', id: row.id }, { kind, to: to.email, from: sent.from, subject, gmail_id: sent.id });
+    if (st && st.changed) await ctx.audit('application.status', { type: 'application', id: row.id }, { from: st.from, to: st.to, via: kind });
+    return { ok: true, email: rec, status: st ? st.to : null };
+  });
+
+  api.post('/api/admin/applications/:id/receipt', { auth: true, perm: SEND }, async (ctx) => {
+    const row = await loadVisible(ctx, ctx.params.id);
+    const lang = row.lang === 'ar' ? 'ar' : 'en';
+    const to = applicantOf(row);
+    const rec = await applicantMail.sendReceipt({ app: { id: row.id, answers: row.answers }, to, lang, position: positionOf(row, lang), force: true, audit: ctx.audit });
+    if (rec.status !== 'sent') fail(/Google is not connected/.test(rec.reason || '') ? 409 : 502, 'The receipt email was not sent: ' + rec.reason, { google: /Google is not connected/.test(rec.reason || '') ? 'not_connected' : undefined });
+    return { ok: true, receipt: rec };
+  });
+
+  api.put('/api/admin/recruitment/settings', { auth: true, perm: TEMPLATE_PERMS }, async (ctx) => {
+    const body = await jsonBody(ctx.req);
+    const on = v.bool(body.receipt_email, 'Automatic receipt email');
+    if (on === undefined) fail(400, 'Nothing to change.');
+    const before = await applicantMail.getSettings();
+    const settings = await applicantMail.saveSettings({ receipt_email: on });
+    if (before.receipt_email !== on) await ctx.audit('settings.update', { type: 'setting', id: 'recruitment_emails' }, { receipt_email: on });
+    return { ok: true, settings };
+  });
+
   /* ---------- templates ---------- */
   api.get('/api/admin/email-templates', { auth: true, perm: TEMPLATE_PERMS }, async () => ({
-    templates: await mail.loadTemplates(), defaults: mail.DEFAULTS, placeholders: mail.PLACEHOLDERS
+    templates: await mail.loadTemplates(), defaults: mail.DEFAULTS, placeholders: mail.PLACEHOLDERS, settings: await applicantMail.getSettings()
   }));
 
   api.put('/api/admin/email-templates', { auth: true, perm: TEMPLATE_PERMS }, async (ctx) => {

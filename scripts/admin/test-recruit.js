@@ -130,7 +130,7 @@ module.exports = async function recruitTests(test, ROOT) {
     for (const k of M.TEMPLATE_KEYS) {
       const t = M.DEFAULTS[k]; assert.ok(/\{name\}/.test(t.body) && /\{position\}/.test(t.subject + t.body), k);
       if (k.startsWith('interview')) for (const p of ['{date}', '{time}', '{duration}', '{meet_link}']) assert.ok(t.body.includes(p), k + ' ' + p);
-      else for (const p of ['{type}', '{task}', '{deadline}']) assert.ok(t.body.includes(p), k + ' ' + p);
+      else if (k.startsWith('assessment')) for (const p of ['{type}', '{task}', '{deadline}']) assert.ok(t.body.includes(p), k + ' ' + p);
     }
     assert.strictEqual(M.DEFAULT_TZ, 'Asia/Kuala_Lumpur');
     const at = M.zonedToUtc('2026-12-22', '10:30', 'Asia/Kuala_Lumpur');
@@ -260,10 +260,11 @@ module.exports = async function recruitTests(test, ROOT) {
       insert: async (t, rows) => { inserted.push({ t, rows }); return t === 'roles' ? [{ id: 'new-' + rows[0].name }] : []; }
     };
     const r = await P.ensurePermissions({ log: () => {}, db: fake });
-    assert.deepStrictEqual(r.created, ['recruitment.interview', 'seo.view']);
-    assert.deepStrictEqual(r.roles, ['Applications Viewer', 'Interviewer'], 'existing starter roles are left alone');
+    assert.deepStrictEqual(r.created, ['recruitment.interview', 'seo.view', 'leads.view', 'leads.manage']);
+    assert.deepStrictEqual(r.roles, ['Applications Viewer', 'Interviewer', 'Leads Manager'], 'existing starter roles are left alone');
     const grants = inserted.filter(x => x.t === 'role_permissions').flatMap(x => x.rows.map(y => y.role_id + ':' + y.permission_key));
     assert.ok(grants.includes('r1:recruitment.interview') && grants.includes('r2:recruitment.interview') && grants.includes('new-Interviewer:recruitment.interview'));
+    assert.ok(grants.includes('r1:leads.manage') && !grants.includes('r2:leads.view') && grants.includes('new-Leads Manager:leads.manage'), 'leads: Co-Founder + Leads Manager, not HR');
     assert.ok(inserted.filter(x => x.t === 'roles').every(x => x.rows[0].is_system === false));
     const mig = require('fs').readFileSync(path.join(ROOT, 'supabase/migrations/0007_assessment_stage.sql'), 'utf8');
     assert.ok(/'assessment'/.test(mig) && /_application_stages/.test(mig) && /recruitment\.interview/.test(mig) && /on conflict/.test(mig));

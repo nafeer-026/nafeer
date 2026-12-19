@@ -110,7 +110,41 @@
     Object.keys(map).forEach(function (id) { var h = document.getElementById(id); if (h) tocIO.observe(h); });
   }
 
-  /* ---------- Enquiry forms (WhatsApp / email, no backend) ---------- */
+  /* ---------- Campaign source (UTM) + external referrer, kept for this visit ---------- */
+  var UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'];
+  var visit = { utm: {}, referrer: '' };
+  try {
+    var sp = new URLSearchParams(window.location.search); var fresh = {};
+    UTM_KEYS.forEach(function (k) { var val = sp.get(k); if (val) fresh[k] = val.slice(0, 150); });
+    if (Object.keys(fresh).length) sessionStorage.setItem('nd_utm', JSON.stringify(fresh));
+    visit.utm = Object.keys(fresh).length ? fresh : (JSON.parse(sessionStorage.getItem('nd_utm') || '{}') || {});
+    var ref = document.referrer;
+    if (ref && new URL(ref).host !== window.location.host) sessionStorage.setItem('nd_ref', ref.slice(0, 500));
+    visit.referrer = sessionStorage.getItem('nd_ref') || '';
+  } catch (err) { /* storage blocked: send what this page knows */ }
+
+  /* Save the enquiry in the admin (Leads). Sent before WhatsApp / email opens and never blocks it:
+     keepalive lets the request finish even when the page navigates to mailto:. */
+  function saveLead(form, method) {
+    var api = form.getAttribute('data-lead-api');
+    if (!api || !window.fetch) return;
+    var f = form.elements;
+    var val = function (n) { return f[n] && f[n].value ? String(f[n].value).trim() : ''; };
+    var payload = {
+      name: val('name'), email: val('email'), phone: val('phone'), company: val('company'), service: val('service'), budget: val('budget'),
+      message: val('message'), website: val('website'), method: method, lang: form.getAttribute('data-lang') || document.documentElement.lang || 'en',
+      form: form.getAttribute('data-form-id') || '', page: window.location.href.slice(0, 500), referrer: visit.referrer, utm: visit.utm
+    };
+    var key = JSON.stringify([payload.name, payload.email, payload.phone, payload.service, payload.message]);
+    if (form._leadKey === key) return; // same enquiry sent twice (e.g. WhatsApp, then email): save once
+    form._leadKey = key;
+    try {
+      fetch(api, { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(payload) })
+        .then(function (r) { if (!r.ok) form._leadKey = null; }, function () { form._leadKey = null; });
+    } catch (err) { form._leadKey = null; }
+  }
+
+  /* ---------- Enquiry forms (saved as a lead, then sent by WhatsApp / email) ---------- */
   var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   document.querySelectorAll('[data-enquiry]').forEach(function (form) {
     var msgs = {};
@@ -168,6 +202,7 @@
       lines.push('', msgs.lineMessage + ':', f.message.value.trim());
       var text = lines.join('\n');
       var method = (form.querySelector('input[name="method"]:checked') || {}).value || 'whatsapp';
+      saveLead(form, method);
       if (method === 'email') {
         var subject = msgs.subject + (f.service.value ? ' — ' + f.service.value : '');
         window.location.href = 'mailto:' + email + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(text);

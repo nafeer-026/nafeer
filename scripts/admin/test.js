@@ -57,9 +57,9 @@ async function offline() {
       assert.ok(Array.isArray(r.opts.perm) && r.opts.perm.length, 'no permission on ' + r.method + ' ' + r.re.source);
     }
   });
-  await test('public mutating routes are limited to sign-in, recovery and job applications', () => {
+  await test('public mutating routes are limited to sign-in, recovery, job applications and website enquiries', () => {
     const open = routes.filter(r => !r.opts.auth && r.method !== 'GET').map(r => r.method + ' ' + r.re.source.replace(/\\/g, ''));
-    const allowed = ['/api/auth/login', '/api/auth/logout', '/api/auth/recover', '/api/auth/reset', '/api/auth/accept-invite', '/api/apply'];
+    const allowed = ['/api/auth/login', '/api/auth/logout', '/api/auth/recover', '/api/auth/reset', '/api/auth/accept-invite', '/api/apply', '/api/lead'];
     for (const o of open) assert.ok(allowed.some(a => o.includes(a)), 'unexpected public route ' + o);
   });
   await test('auth routes other than login/recovery need a CSRF token', () => {
@@ -165,7 +165,7 @@ async function offline() {
     assert.ok(read('admin/index.html').includes('data-page="login"'));
   });
   await test('every page the UI links to is implemented', () => {
-    const js = ['core.js', 'auth.js', 'recruit.js', 'cms.js', 'system.js'].map(f => read('admin/assets/' + f)).join('\n');
+    const js = ['core.js', 'auth.js', 'recruit.js', 'leads.js', 'cms.js', 'system.js'].map(f => read('admin/assets/' + f)).join('\n');
     const keys = [...read('admin/assets/core.js').matchAll(/\{ key: '([a-z-]+)'/g)].map(m => m[1]);
     for (const k of keys) {
       const direct = new RegExp(`A\\.pages(\\.${k}\\b|\\['${k}'\\])`).test(js);
@@ -180,7 +180,7 @@ async function offline() {
     }
   });
   await test('every endpoint the UI calls exists in the API', () => {
-    const js = ['core.js', 'auth.js', 'recruit.js', 'cms.js', 'system.js'].map(f => read('admin/assets/' + f)).join('\n');
+    const js = ['core.js', 'auth.js', 'recruit.js', 'leads.js', 'cms.js', 'system.js'].map(f => read('admin/assets/' + f)).join('\n');
     const U = '00000000-0000-0000-0000-000000000000';
     const calls = [...js.matchAll(/A\.api\('(GET|POST|PATCH|PUT|DELETE)', ([^,)]+)/g)].map(m => [m[1], m[2].trim()]);
     assert.ok(calls.length > 30);
@@ -337,6 +337,7 @@ async function offline() {
     assert.ok(kv.isInternal('_cache_gsc') && !kv.isInternal('analytics'));
   });
   await require(path.join(ROOT, 'scripts/admin/test-recruit'))(test, ROOT);
+  await require(path.join(ROOT, 'scripts/admin/test-leads'))(test, ROOT);
   await test('no secrets committed', () => {
     const files = require('child_process').execSync('git ls-files', { cwd: ROOT }).toString().split('\n').filter(f => /\.(js|json|sql|md|html|sh)$/.test(f) && f !== 'scripts/admin/test.js'); // this file holds the patterns themselves
     for (const f of files) {

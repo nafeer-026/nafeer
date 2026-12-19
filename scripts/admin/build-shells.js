@@ -13,11 +13,11 @@ const ADMIN = path.join(ROOT, 'admin');
 
 const PAGES = {
   login: 'Sign in', 'accept-invite': 'Accept invitation', 'reset-password': 'Reset password',
-  dashboard: 'Dashboard', applications: 'Applications', vacancies: 'Vacancies', pages: 'Pages', services: 'Services',
+  dashboard: 'Dashboard', leads: 'Leads', applications: 'Applications', vacancies: 'Vacancies', pages: 'Pages', services: 'Services',
   projects: 'Portfolio', articles: 'Blog', media: 'Media library', seo: 'SEO', publish: 'Publish', analytics: 'Analytics',
   activity: 'Activity log', team: 'Team', achievements: 'Achievements', roles: 'Roles & permissions', settings: 'Website settings', account: 'My account'
 };
-const SCRIPTS = ['core.js', 'auth.js', 'recruit.js', 'cms.js', 'system.js'];
+const SCRIPTS = ['core.js', 'auth.js', 'recruit.js', 'leads.js', 'cms.js', 'system.js'];
 const ver = f => crypto.createHash('sha256').update(fs.readFileSync(path.join(ADMIN, 'assets', f))).digest('hex').slice(0, 10);
 
 function shell(page, title) {

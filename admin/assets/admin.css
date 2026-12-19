@@ -259,3 +259,15 @@ code.ph-tag { background: var(--brass-100); border-radius: 4px; padding: 0 .3rem
   body { background: #fff; }
   a { color: inherit; text-decoration: none; }
 }
+
+/* Leads */
+.b-contacted { background: var(--warn-bg); color: var(--warn); }
+.b-qualified { background: #efe9f8; color: #5a3d8a; }
+.b-won { background: var(--success-bg); color: var(--success); }
+.b-lost { background: #eee; color: #666; }
+.nav-count { margin-left: auto; background: var(--brass, #c69a35); color: #fff; border-radius: 999px; font-size: .7rem; font-weight: 800; padding: 0 .45rem; line-height: 1.35rem; min-width: 1.35rem; text-align: center; }
+.card.has-new .s { color: var(--danger); font-weight: 700; }
+.lead-msg { white-space: pre-wrap; background: var(--bg, #faf7f2); border: 1px solid var(--line); border-radius: var(--radius); padding: .8rem 1rem; }
+.status-tabs { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .8rem; }
+.status-tabs .btn[aria-pressed="true"] { background: var(--burgundy); color: #fff; border-color: var(--burgundy); }
+.timeline .t-note { white-space: pre-wrap; }

@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Interview / assessment emails: default templates (English + Arabic), placeholder rendering and
+ * Recruitment emails (interview, assessment, application receipt, rejection, acceptance / offer): default templates (English + Arabic), placeholder rendering and
  * time-zone-aware date formatting. Templates are editable in Website settings → Email templates and
  * stored in site_settings (_email_templates); empty fields fall back to these defaults.
  *
@@ -87,6 +87,94 @@ https://nafeerdigital.com`
 نرجو الرد على هذه الرسالة بعملك (رابط أو ملف مرفق) قبل الموعد النهائي. وإذا كان هناك أي استفسار، يكفي أن ترد على هذه الرسالة.
 
 نتطلع إلى الاطلاع على عملك.
+
+مع أطيب التحيات،
+فريق التوظيف في نفير الرقمي
+https://nafeerdigital.com/ar/`
+  },
+  receipt_en: {
+    subject: 'We received your application: {position} at NAFEER DIGITAL',
+    body: `Dear {name},
+
+Thank you for applying for the {position} position at NAFEER DIGITAL. This email confirms that we have received your application.
+
+Our recruitment team reviews every application carefully. If you are shortlisted, we will contact you by email or WhatsApp about the next steps. There is no need to apply again.
+
+If you have a question in the meantime, simply reply to this email.
+
+Best regards,
+NAFEER DIGITAL Recruitment Team
+https://nafeerdigital.com`
+  },
+  receipt_ar: {
+    subject: 'تم استلام طلبك: {position} في نفير الرقمي',
+    body: `مرحباً {name}،
+
+شكراً لتقديمك على وظيفة {position} في نفير الرقمي. نؤكد لك بهذه الرسالة أننا استلمنا طلبك.
+
+يراجع فريق التوظيف كل طلب بعناية، وإذا تم اختيارك ضمن القائمة المختصرة فسنتواصل معك عبر البريد الإلكتروني أو واتساب بخصوص الخطوات التالية. لا حاجة إلى التقديم مرة أخرى.
+
+إذا كان لديك أي استفسار، يكفي أن ترد على هذه الرسالة.
+
+مع أطيب التحيات،
+فريق التوظيف في نفير الرقمي
+https://nafeerdigital.com/ar/`
+  },
+  rejection_en: {
+    subject: 'Your application for {position} at NAFEER DIGITAL',
+    body: `Dear {name},
+
+Thank you for your interest in the {position} position at NAFEER DIGITAL and for the time you put into your application.
+
+We received many strong applications, and after careful consideration we have decided not to move forward with your application at this time. This was not an easy decision, and it is not a judgement of your potential.
+
+We would be glad to see you apply again for future opportunities, and we wish you every success in your studies and career.
+
+Best regards,
+NAFEER DIGITAL Recruitment Team
+https://nafeerdigital.com`
+  },
+  rejection_ar: {
+    subject: 'بخصوص طلبك لوظيفة {position} في نفير الرقمي',
+    body: `مرحباً {name}،
+
+شكراً لاهتمامك بوظيفة {position} في نفير الرقمي، وللوقت والجهد اللذين بذلتهما في طلبك.
+
+لقد تلقينا عدداً كبيراً من الطلبات المميزة، وبعد دراسة متأنية قررنا عدم المضي قدماً في طلبك في الوقت الحالي. لم يكن هذا القرار سهلاً، وهو لا يقلل من قدراتك وإمكاناتك.
+
+يسعدنا أن تتقدم مجدداً للفرص القادمة، ونتمنى لك كل التوفيق في دراستك ومسيرتك المهنية.
+
+مع أطيب التحيات،
+فريق التوظيف في نفير الرقمي
+https://nafeerdigital.com/ar/`
+  },
+  acceptance_en: {
+    subject: 'Congratulations! Your offer for {position} at NAFEER DIGITAL',
+    body: `Dear {name},
+
+Congratulations! We are delighted to offer you a place as {position} at NAFEER DIGITAL.
+
+We were impressed by your application and we are excited to welcome you to the team. We will send you the start date, onboarding details and any documents to sign shortly.
+
+Please reply to this email to confirm that you accept this offer. If you have any questions, just reply and ask.
+
+Welcome aboard!
+
+Best regards,
+NAFEER DIGITAL Recruitment Team
+https://nafeerdigital.com`
+  },
+  acceptance_ar: {
+    subject: 'تهانينا! عرض انضمامك بوظيفة {position} في نفير الرقمي',
+    body: `مرحباً {name}،
+
+تهانينا! يسعدنا أن نقدم لك عرض الانضمام إلى نفير الرقمي بوظيفة {position}.
+
+لقد أعجبنا طلبك كثيراً، ونتطلع إلى انضمامك إلى الفريق. سنرسل إليك قريباً موعد البدء وتفاصيل الانضمام وأي مستندات تحتاج إلى توقيع.
+
+نرجو الرد على هذه الرسالة لتأكيد قبولك للعرض، وإذا كان لديك أي استفسار يكفي أن ترد عليها.
+
+أهلاً بك في الفريق!
 
 مع أطيب التحيات،
 فريق التوظيف في نفير الرقمي

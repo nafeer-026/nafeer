@@ -28,7 +28,7 @@ const api = {
   del: (p, o, h) => add('DELETE', p, o, h)
 };
 
-['auth', 'public', 'team', 'applications', 'vacancies', 'content', 'media', 'settings', 'insights', 'integrations', 'achievements', 'publish', 'google', 'recruit'].forEach(m => require('./routes/' + m)(api));
+['auth', 'public', 'team', 'applications', 'vacancies', 'content', 'media', 'settings', 'insights', 'integrations', 'achievements', 'publish', 'google', 'recruit', 'leads'].forEach(m => require('./routes/' + m)(api));
 
 function routePath(req) {
   const u = new URL(req.url, 'http://local');
