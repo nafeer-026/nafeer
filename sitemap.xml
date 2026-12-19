@@ -518,4 +518,32 @@
     <xhtml:link rel="alternate" hreflang="ar" href="https://nafeerdigital.com/ar/careers/business-development-executive/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nafeerdigital.com/en/careers/business-development-executive/"/>
   </url>
+  <url>
+    <loc>https://nafeerdigital.com/en/privacy/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nafeerdigital.com/en/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nafeerdigital.com/ar/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nafeerdigital.com/en/privacy/"/>
+  </url>
+  <url>
+    <loc>https://nafeerdigital.com/ar/privacy/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nafeerdigital.com/en/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nafeerdigital.com/ar/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nafeerdigital.com/en/privacy/"/>
+  </url>
+  <url>
+    <loc>https://nafeerdigital.com/en/terms/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nafeerdigital.com/en/terms/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nafeerdigital.com/ar/terms/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nafeerdigital.com/en/terms/"/>
+  </url>
+  <url>
+    <loc>https://nafeerdigital.com/ar/terms/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nafeerdigital.com/en/terms/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nafeerdigital.com/ar/terms/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nafeerdigital.com/en/terms/"/>
+  </url>
 </urlset>

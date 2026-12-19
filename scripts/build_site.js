@@ -14,10 +14,11 @@ const path = require('path');
 const source = require('./site/source');
 const { icon, whatsapp } = require('./site/icons');
 const { POSITIONS } = require('./site/positions');
+const { LEGAL, EFFECTIVE: LEGAL_DATE } = require('./site/legal');
 
 const ROOT = path.resolve(__dirname, '..');
 const BASE = 'https://nafeerdigital.com';
-const VERSION = '5.9.1'; // 5.9.1: closed-vacancy notice style (5.9.0: Microsoft Clarity loader in site.js)
+const VERSION = '5.9.2'; // 5.9.2: Privacy/Terms footer links (5.9.1: closed-vacancy notice style; 5.9.0: Microsoft Clarity loader in site.js)
 const CAREERS_JS_VERSION = '2.1.0'; // careers: seats + position application forms (assets/js/careers.js)
 const BUILD_DATE = '2026-12-15';
 const LANGS = ['en', 'ar'];
@@ -64,7 +65,9 @@ const url = {
   project: (l, s) => `/${l}/work/${s}/`,
   contact: l => `/${l}/contact/`,
   careers: l => `/${l}/careers/`,
-  position: (l, s) => `/${l}/careers/${s}/`
+  position: (l, s) => `/${l}/careers/${s}/`,
+  privacy: l => `/${l}/privacy/`,
+  terms: l => `/${l}/terms/`
 };
 const abs = p => BASE + p;
 
@@ -312,6 +315,7 @@ function footer(p) {
   </div>
   <div class="container footer-bottom">
     <p>© ${num(2026, p.l)} ${t.brand}. ${t.rights}</p>
+    <nav class="footer-legal" aria-label="${p.l === 'ar' ? 'روابط قانونية' : 'Legal'}"><a href="${url.privacy(p.l)}"${p.section === 'privacy' ? ' aria-current="page"' : ''}>${LEGAL.privacy[p.l].nav}</a><span aria-hidden="true">·</span><a href="${url.terms(p.l)}"${p.section === 'terms' ? ' aria-current="page"' : ''}>${LEGAL.terms[p.l].nav}</a></nav>
     ${p.altPath ? `<a class="lang-switch lang-switch-footer" href="${p.altPath}" hreflang="${other(p.l)}" lang="${other(p.l)}">${icon('lang')}<span>${t.otherLangName}</span></a>` : ''}
   </div>
 </footer>
@@ -1124,6 +1128,29 @@ function buildContact(l) {
   return page(p, main);
 }
 
+/* ---------------- LEGAL (privacy, terms) ---------------- */
+function buildLegal(kind, l) {
+  const t = T[l]; const d = LEGAL[kind][l];
+  const crumbs = [{ name: t.home, href: url.home(l) }, { name: d.title, href: url[kind](l) }];
+  const p = { l, path: url[kind](l), altPath: url[kind](other(l)), title: d.metaTitle, description: d.metaDesc, crumbs, section: kind, bodyClass: 'legal', noBand: true, seoX: pageSeo(kind, l) };
+  const main = `
+<section class="page-hero">
+  <div class="container">
+    ${crumbsHtml(p)}
+    <h1>${esc(d.title)}</h1>
+    <p class="page-lead">${esc(d.lead)}</p>
+    <p class="legal-date"><time datetime="${LEGAL_DATE}">${esc(d.effective)}</time></p>
+  </div>
+</section>
+<section class="section legal-section">
+  <div class="container narrow">
+    <div class="prose legal-prose">${d.body}</div>
+  </div>
+</section>`;
+  sitemap.push({ en: url[kind]('en'), ar: url[kind]('ar'), l, lastmod: LEGAL_DATE });
+  return page(p, main);
+}
+
 /* ---------------- 404 ---------------- */
 function build404() {
   const p = { l: 'en', path: '/404.html', title: C.en.notFoundTitle, description: 'This page could not be found. Explore NAFEER DIGITAL services, marketing insights and contact options in English or Arabic.', noindex: true, bodyClass: 'notfound', noBand: true };
@@ -1216,6 +1243,8 @@ function buildSite(content, { collect = false } = {}) {
     write(`${l}/careers/index.html`, buildCareers(l));
     for (const pos of POSITIONS) write(`${l}/careers/${pos.slug}/index.html`, buildPosition(pos, l));
     if (CONTENT.about) write(`${l}/about/index.html`, buildAbout(l));
+    write(`${l}/privacy/index.html`, buildLegal('privacy', l));
+    write(`${l}/terms/index.html`, buildLegal('terms', l));
   }
   write('404.html', build404());
   write('sitemap.xml', buildSitemap());
@@ -1228,7 +1257,7 @@ Disallow: /api/
 
 Sitemap: ${BASE}/sitemap.xml
 `);
-  const pages = LANGS.length * (3 + services.length + articlesMeta.length + work.length + 3 + POSITIONS.length + (CONTENT.about ? 1 : 0));
+  const pages = LANGS.length * (3 + services.length + articlesMeta.length + work.length + 3 + POSITIONS.length + 2 + (CONTENT.about ? 1 : 0));
   const files = OUT; OUT = null;
   return { pages, sitemapEntries: sitemap.length * 2, files };
 }
