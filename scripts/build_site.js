@@ -15,10 +15,12 @@ const source = require('./site/source');
 const { icon, whatsapp } = require('./site/icons');
 const { POSITIONS } = require('./site/positions');
 const { LEGAL, EFFECTIVE: LEGAL_DATE } = require('./site/legal');
+const { FOUNDER, SAME_AS, INDEXNOW_KEY, ABOUT } = require('./site/about');
+const { serviceFaqs, serviceAnswer, ANSWER_LABEL } = require('./site/aeo');
 
 const ROOT = path.resolve(__dirname, '..');
 const BASE = 'https://nafeerdigital.com';
-const VERSION = '5.10.0'; // 5.10.0: enquiry forms also save the lead to the admin (POST /api/lead) before WhatsApp/email; 5.9.2: Privacy/Terms footer links (5.9.1: closed-vacancy notice style; 5.9.0: Microsoft Clarity loader in site.js)
+const VERSION = '5.11.0'; // 5.11.0: About page, home About strip, author byline link (SEO/GEO/AEO); 5.10.0: enquiry forms also save the lead to the admin (POST /api/lead) before WhatsApp/email; 5.9.2: Privacy/Terms footer links (5.9.1: closed-vacancy notice style; 5.9.0: Microsoft Clarity loader in site.js)
 const CAREERS_JS_VERSION = '2.1.0'; // careers: seats + position application forms (assets/js/careers.js)
 const BUILD_DATE = '2026-12-15';
 const LANGS = ['en', 'ar'];
@@ -67,7 +69,8 @@ const url = {
   careers: l => `/${l}/careers/`,
   position: (l, s) => `/${l}/careers/${s}/`,
   privacy: l => `/${l}/privacy/`,
-  terms: l => `/${l}/terms/`
+  terms: l => `/${l}/terms/`,
+  about: l => `/${l}/about/`
 };
 const abs = p => BASE + p;
 
@@ -128,23 +131,37 @@ const absUrl = u => (u && u.startsWith('/') ? BASE + u : u);
 
 /* ---------------- schema ---------------- */
 function orgSchema() {
+  const social = ((ST.social && ST.social.links) || []).map(x => x && x.url).filter(u => /^https?:\/\//.test(u || ''));
+  const sameAs = [...new Set([...SAME_AS, ...social])];
   return {
     '@type': ['Organization', 'ProfessionalService'],
     '@id': `${BASE}/#organization`,
-    name: ST.site.name_en,
-    alternateName: ST.site.name_ar,
+    name: 'NAFEER DIGITAL',
+    legalName: 'NAFEER DIGITAL',
+    alternateName: [...new Set(['Nafeer Digital', ST.site.name_ar].filter(Boolean))],
     url: `${BASE}/`,
     logo: { '@type': 'ImageObject', '@id': `${BASE}/#logo`, url: `${BASE}/assets/images/brand/nafeer-logo.png`, width: 362, height: 347, caption: 'NAFEER DIGITAL' },
     image: { '@id': `${BASE}/#logo` },
-    description: 'Bilingual (English and Arabic) digital marketing agency based in Malaysia offering website design, SEO, content, social media, email, paid campaigns, B2B lead generation, strategy and analytics for businesses worldwide.',
+    description: 'NAFEER DIGITAL is a digital marketing agency based in Malaysia, serving businesses worldwide in English and Arabic: website design, SEO, content, social media, email, paid campaigns, B2B lead generation, strategy and analytics.',
     email: ST.contact.email,
     telephone: ST.contact.phone_display,
     address: { '@type': 'PostalAddress', addressCountry: 'MY' },
+    foundingLocation: { '@type': 'Place', name: 'Malaysia', address: { '@type': 'PostalAddress', addressCountry: 'MY' } },
     areaServed: 'Worldwide',
     knowsLanguage: ['en', 'ar'],
+    founder: { '@id': `${BASE}/#founder` },
+    ...(sameAs.length ? { sameAs } : {}),
     contactPoint: [{ '@type': 'ContactPoint', contactType: 'sales', telephone: ST.contact.phone_display, email: ST.contact.email, url: `https://wa.me/${WA}`, availableLanguage: ['English', 'Arabic'] }]
   };
 }
+/** The founder as a Person (FOUNDER in scripts/site/about.js). */
+function personSchema() {
+  return {
+    '@type': 'Person', '@id': `${BASE}/#founder`, name: FOUNDER.name, alternateName: FOUNDER.nameAr, jobTitle: FOUNDER.role,
+    url: abs(url.about('en')), worksFor: { '@id': `${BASE}/#organization` }, knowsLanguage: ['en', 'ar']
+  };
+}
+const authorRef = () => ({ '@type': 'Person', '@id': `${BASE}/#founder`, name: FOUNDER.name, url: abs(url.about('en')) });
 function websiteSchema() {
   return { '@type': 'WebSite', '@id': `${BASE}/#website`, url: `${BASE}/`, name: ST.site.name_en, alternateName: ST.site.name_ar, inLanguage: ['en', 'ar'], publisher: { '@id': `${BASE}/#organization` } };
 }
@@ -169,7 +186,7 @@ function head(p) {
   const ogImg = p.ogImageMeta || p.ogImage || (defOg.startsWith('/') ? BASE + defOg : defOg);
   const ogDesc = p.ogDescription || p.description;
   const an = ST.analytics || {};
-  const graph = [orgSchema(), websiteSchema(), {
+  const graph = [orgSchema(), personSchema(), websiteSchema(), {
     '@type': p.webPageType || 'WebPage', '@id': `${canonical}#webpage`, url: canonical, name: p.title, description: p.description,
     inLanguage: p.l, isPartOf: { '@id': `${BASE}/#website` }, about: { '@id': `${BASE}/#organization` },
     ...(p.crumbs ? { breadcrumb: { '@id': `${canonical}#breadcrumb` } } : {}),
@@ -290,7 +307,7 @@ function footer(p) {
   const topServices = ST.footer.services;
   const svcLinks = topServices.map(s => `<li><a href="${url.service(p.l, s)}">${esc(svc(s)[p.l].name)}</a></li>`).join('') + `<li><a href="${url.services(p.l)}">${t.allServices}</a></li>`;
   const company = [
-    [url.work(p.l), t.nav.work], [url.blog(p.l), t.nav.blog], [`${url.home(p.l)}#why`, t.nav.about], [`${url.home(p.l)}#process`, t.nav.process], [url.careers(p.l), CAREERS[p.l].nav], [url.contact(p.l), t.nav.contact]
+    [url.about(p.l), ABOUT[p.l].nav], [url.work(p.l), t.nav.work], [url.blog(p.l), t.nav.blog], [`${url.home(p.l)}#why`, t.nav.about], [`${url.home(p.l)}#process`, t.nav.process], [url.careers(p.l), CAREERS[p.l].nav], [url.contact(p.l), t.nav.contact]
   ].map(([h, x]) => `<li><a href="${h}">${x}</a></li>`).join('');
   return `${p.noBand ? '' : ctaBand(p, p.band || {})}
 <footer class="site-footer">
@@ -528,7 +545,15 @@ function buildHome(l) {
   </div>
 </section>`
   };
-  const main = '\n' + order.map(k => sections[k]()).join('\n\n');
+  const a = ABOUT[l];
+  const strip = `<section class="section about-strip" aria-labelledby="about-strip-title">
+  <div class="container about-strip-inner reveal">
+    <h2 class="eyebrow" id="about-strip-title">${esc(a.stripEyebrow)}</h2>
+    <p class="about-strip-text">${esc(a.strip)}</p>
+    <a class="he-link" href="${url.about(l)}">${esc(a.stripLink)}</a>
+  </div>
+</section>`;
+  const main = '\n' + order.map(k => sections[k]() + (k === 'hero' ? '\n\n' + strip : '')).join('\n\n');
   return page({ ...p, noBand: true }, main);
 }
 
@@ -567,12 +592,14 @@ function buildService(s, l) {
   const pageUrl = abs(url.service(l, s.slug));
   const crumbs = [{ name: t.home, href: url.home(l) }, { name: t.services, href: url.services(l) }, { name: d.name, href: url.service(l, s.slug) }];
   const wa = t.waService(d.name);
+  const faqs = serviceFaqs(s.slug, l, d.faqs || []);
+  const answer = serviceAnswer(s.slug, l);
   const serviceSchema = {
     '@type': 'Service', '@id': `${pageUrl}#service`, name: d.name, serviceType: s[ 'en' ].name, description: d.metaDesc, url: pageUrl, inLanguage: l,
     provider: { '@id': `${BASE}/#organization` }, areaServed: 'Worldwide', availableLanguage: ['en', 'ar']
   };
   const p = { l, path: url.service(l, s.slug), altPath: url.service(other(l), s.slug), title: d.metaTitle, description: d.metaDesc, crumbs, section: 'services', bodyClass: 'service', wa,
-    schema: [serviceSchema, faqSchema(d.faqs, pageUrl)], band: { title: c.svcBandTitle(d.name), text: c.svcBandText, serviceSlug: s.slug }, seoX: s.seo && s.seo[l] };
+    schema: [serviceSchema, faqSchema(faqs, pageUrl)], band: { title: c.svcBandTitle(d.name), text: c.svcBandText, serviceSlug: s.slug }, seoX: s.seo && s.seo[l] };
   const w = s.work ? proj(s.work) : null;
   const rel = s.articles.map(art);
   const main = `
@@ -596,8 +623,9 @@ function buildService(s, l) {
   <div class="container intro-grid">
     <div class="reveal">
       <h2 id="what-title">${esc(c.svcWhat(d.name))}</h2>
-      <div class="answer-box"><p class="answer-label">${t.inShort}</p><p>${esc(d.what[0])}</p></div>
-      <p>${esc(d.what[1])}</p>
+      ${answer ? `<div class="answer-box"><p class="answer-label">${ANSWER_LABEL[l]}</p><p>${esc(answer)}</p></div>
+      <p>${esc(d.what[0])}</p>` : `<div class="answer-box"><p class="answer-label">${t.inShort}</p><p>${esc(d.what[0])}</p></div>`}
+      ${d.what[1] ? `<p>${esc(d.what[1])}</p>` : ''}
     </div>
     <div class="problems reveal">
       <h2>${c.svcProblems}</h2>
@@ -641,7 +669,7 @@ ${w ? `<section class="section" aria-labelledby="example-title">
   </div>
 </section>` : ''}
 
-${faqHtml(d.faqs, l)}
+${faqHtml(faqs, l)}
 
 <section class="section section-alt" aria-labelledby="related-title">
   <div class="container">
@@ -661,7 +689,7 @@ function buildBlogHub(l) {
   const cats = [...new Set(articlesMeta.map(a => a.cat))];
   const [first, ...rest] = articlesMeta;
   const blogSchema = { '@type': 'Blog', '@id': `${abs(url.blog(l))}#blog`, name: c.blogHubH1, url: abs(url.blog(l)), inLanguage: l, publisher: { '@id': `${BASE}/#organization` },
-    blogPost: articlesMeta.map(a => ({ '@type': 'BlogPosting', headline: articleText[l][a.slug].title, url: abs(url.article(l, a.slug)), datePublished: a.published, dateModified: a.modified })) };
+    blogPost: articlesMeta.map(a => ({ '@type': 'BlogPosting', '@id': `${abs(url.article(l, a.slug))}#article`, headline: articleText[l][a.slug].title, url: abs(url.article(l, a.slug)), datePublished: a.published, dateModified: a.modified, author: { '@id': `${BASE}/#founder` } })) };
   const img = blogImg(first.slug);
   const p = { l, path: url.blog(l), altPath: url.blog(other(l)), title: c.blogHubTitle, description: c.blogHubDesc, crumbs, section: 'blog', bodyClass: 'blog', schema: [blogSchema], webPageType: 'CollectionPage', seoX: pageSeo('blog_hub', l),
     preloadImage: img.src640 ? { src: img.src, srcset: `${img.src640} 640w, ${img.src} 1200w`, sizes: '(min-width: 960px) 60vw, 100vw' } : { src: img.src } };
@@ -716,9 +744,9 @@ function buildArticle(a, l) {
   const relatedArts = [...articlesMeta.filter(x => x.slug !== a.slug && x.cat === a.cat), ...articlesMeta.filter(x => x.slug !== a.slug && x.cat !== a.cat)].slice(0, 3);
   const words = strip(d.body).split(/\s+/).length;
   const articleSchema = {
-    '@type': 'Article', '@id': `${pageUrl}#article`, headline: d.title, description: d.metaDesc, image: { '@type': 'ImageObject', url: imgAbs, width: img.w, height: img.h },
+    '@type': 'BlogPosting', '@id': `${pageUrl}#article`, headline: d.title, description: d.metaDesc, image: { '@type': 'ImageObject', url: imgAbs, width: img.w, height: img.h },
     datePublished: a.published, dateModified: a.modified, inLanguage: l, wordCount: words, articleSection: t.categories[a.cat],
-    author: { '@type': 'Organization', name: t.authorName, url: `${BASE}/` }, publisher: { '@id': `${BASE}/#organization` },
+    author: authorRef(), publisher: { '@id': `${BASE}/#organization` },
     mainEntityOfPage: { '@id': `${pageUrl}#webpage` }, isPartOf: { '@id': `${BASE}/#website` },
     about: a.services.map(s => ({ '@type': 'Thing', name: svc(s)[l].name }))
   };
@@ -735,7 +763,7 @@ function buildArticle(a, l) {
       <h1 id="article-title">${esc(d.title)}</h1>
       <p class="article-deck">${esc(d.excerpt)}</p>
       <ul class="article-meta">
-        <li>${icon('user', 'icon icon-sm')}<span>${t.by} ${esc(t.authorName)}</span></li>
+        <li>${icon('user', 'icon icon-sm')}<span>${t.by} <a class="byline-link" href="${url.about(l)}" rel="author">${esc(l === 'ar' ? FOUNDER.nameAr : FOUNDER.name)}</a></span></li>
         <li>${icon('calendar', 'icon icon-sm')}<span>${t.publishedOn} <time datetime="${a.published}">${fmtDate(a.published, l)}</time></span></li>
         <li>${icon('clock', 'icon icon-sm')}<span>${t.updatedOn} <time datetime="${a.modified}">${fmtDate(a.modified, l)}</time> · ${t.minRead(num(minutes, l))}</span></li>
       </ul>
@@ -753,7 +781,7 @@ function buildArticle(a, l) {
       ${d.refs && d.refs.length ? `<section class="article-refs" aria-labelledby="refs-title"><h2 id="refs-title">${t.references}</h2><ol>${d.refs.map(r => `<li><a href="${r.u}" target="_blank" rel="noopener">${esc(r.t)}</a></li>`).join('')}</ol></section>` : ''}
       <section class="author-box" aria-label="${l === 'ar' ? 'عن الكاتب' : 'About the author'}">
         <img src="/assets/images/brand/nafeer-emblem.webp" alt="" width="64" height="64" loading="lazy" decoding="async">
-        <div><p class="author-name">${esc(t.authorName)}</p><p>${esc(t.authorBio)}</p></div>
+        <div><p class="author-name"><a href="${url.about(l)}" rel="author">${esc(l === 'ar' ? FOUNDER.nameAr : FOUNDER.name)}</a></p><p class="author-role">${esc(ABOUT[l].authorRole)}</p><p>${esc(ABOUT[l].authorBio)} <a href="${url.about(l)}">${esc(ABOUT[l].aboutLink)}</a></p></div>
       </section>
     </div>
     <aside class="article-aside">
@@ -1197,12 +1225,149 @@ ${rows.join('\n')}
 `;
 }
 
-/* ---------------- ABOUT (CMS, built only when published) ---------------- */
+/** robots.txt: everyone may crawl the public site; AI and search crawlers are allowed explicitly. Private paths stay blocked for all. */
+const AI_CRAWLERS = ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'PerplexityBot', 'ClaudeBot', 'Google-Extended', 'Bingbot', 'Applebot-Extended'];
+function buildRobots() {
+  const rules = `Allow: /
+Disallow: /scripts/
+Disallow: /admin/
+Disallow: /api/`;
+  return `# NAFEER DIGITAL
+User-agent: *
+${rules}
+
+# AI assistants and search crawlers: welcome on the public site
+${AI_CRAWLERS.map(a => `User-agent: ${a}`).join('\n')}
+${rules}
+
+Sitemap: ${BASE}/sitemap.xml
+`;
+}
+
+/** llms.txt (short) and llms-full.txt (with service answers and FAQs): a plain-language map of the site for AI tools. */
+function buildLlms(full) {
+  const en = ABOUT.en; const ar = ABOUT.ar;
+  const svcLine = (s, l) => `- [${s[l].name}](${abs(url.service(l, s.slug))}): ${s[l].short}`;
+  const out = [];
+  out.push(`# NAFEER DIGITAL (${ST.site.name_ar})`, '');
+  out.push(`> ${en.strip} Services: website design and development, SEO (including technical and local SEO), content marketing, social media marketing, email marketing, PPC and Google Ads, B2B lead generation, branding, digital marketing strategy and marketing analytics.`, '');
+  out.push('## Key facts', '');
+  out.push(`- Name: NAFEER DIGITAL (Arabic: ${ST.site.name_ar})`);
+  out.push('- Type: digital marketing agency');
+  out.push('- Based in: Malaysia');
+  out.push('- Serves: businesses worldwide (work is done online via WhatsApp, email and video calls)');
+  out.push('- Languages: English and Arabic (separate pages for each language, right-to-left Arabic)');
+  out.push(`- Founder: ${FOUNDER.name}`);
+  out.push(`- Website: ${BASE}/`);
+  out.push(`- Email: ${ST.contact.email}`);
+  out.push(`- WhatsApp / phone: ${ST.contact.phone_display} (https://wa.me/${WA})`);
+  out.push('- Pricing: quoted per project in a written proposal after a short conversation; no fixed public prices');
+  out.push('- Principles: strategy before tactics, honest measurement, no guaranteed rankings, no invented statistics, no fake reviews', '');
+  out.push('## Services (English)', '');
+  for (const s of services) {
+    out.push(svcLine(s, 'en'));
+    if (full) {
+      const ans = serviceAnswer(s.slug, 'en');
+      if (ans) out.push(`  - In short: ${ans}`);
+      for (const f of serviceFaqs(s.slug, 'en', s.en.faqs || [])) out.push(`  - Q: ${f.q} A: ${f.a}`);
+    }
+  }
+  out.push('', '## Key pages (English)', '');
+  out.push(`- [Home](${BASE}/)`, `- [About NAFEER DIGITAL](${abs(url.about('en'))})`, `- [All services](${abs(url.services('en'))})`, `- [Work: published projects](${abs(url.work('en'))})`, `- [Insights (blog)](${abs(url.blog('en'))})`, `- [Careers and internships](${abs(url.careers('en'))})`, `- [Contact](${abs(url.contact('en'))})`, `- [Privacy policy](${abs(url.privacy('en'))})`, `- [Terms of service](${abs(url.terms('en'))})`);
+  out.push('', '## Insights (English articles)', '');
+  for (const a of articlesMeta) { const d = articleText.en[a.slug]; out.push(`- [${d.title}](${abs(url.article('en', a.slug))}): ${d.excerpt}`); if (full && d.answer) out.push(`  - In short: ${d.answer}`); }
+  out.push('', '## Published work', '');
+  for (const w of work) out.push(`- [${w.client}: ${w.en.title}](${abs(url.project('en', w.slug))}): ${w.en.summary}`);
+  out.push('', `## ${ar.nav} / العربية`, '');
+  out.push(`> ${ar.strip}`, '');
+  out.push(`- [الرئيسية](${abs(url.home('ar'))})`, `- [${ar.nav}](${abs(url.about('ar'))})`, `- [${T.ar.allServices}](${abs(url.services('ar'))})`, `- [${T.ar.nav.work}](${abs(url.work('ar'))})`, `- [${T.ar.nav.blog}](${abs(url.blog('ar'))})`, `- [${T.ar.nav.contact}](${abs(url.contact('ar'))})`);
+  out.push('', '### الخدمات', '');
+  for (const s of services) {
+    out.push(svcLine(s, 'ar'));
+    if (full) { const ans = serviceAnswer(s.slug, 'ar'); if (ans) out.push(`  - باختصار: ${ans}`); }
+  }
+  out.push('', '## Optional', '');
+  out.push(`- [Sitemap](${BASE}/sitemap.xml)`);
+  out.push(full ? `- [Short version](${BASE}/llms.txt)` : `- [Full version with service answers and FAQs](${BASE}/llms-full.txt)`);
+  return out.join('\n') + '\n';
+}
+
+/* ---------------- ABOUT ---------------- */
+/** About page: the CMS version when its "intro" block is published in the admin, otherwise the copy in scripts/site/about.js. */
 function buildAbout(l) {
+  return CONTENT.about ? buildAboutCms(l) : buildAboutLocal(l);
+}
+function aboutSchema(l) {
+  const pageUrl = abs(url.about(l));
+  return [faqSchema(ABOUT[l].faqs, pageUrl)];
+}
+function founderSection(l) {
+  const a = ABOUT[l];
+  const name = l === 'ar' ? FOUNDER.nameAr : FOUNDER.name;
+  const role = l === 'ar' ? FOUNDER.roleAr : FOUNDER.role;
+  return `<section class="section" id="founder" aria-labelledby="about-founder">
+  <div class="container narrow">
+    <div class="founder-card reveal">
+      <p class="eyebrow">${esc(a.founderTitle)}</p>
+      <h2 id="about-founder">${esc(name)}</h2>
+      <p class="founder-role">${esc(role)}, ${esc(T[l].brand)}</p>
+      <p>${esc(name)} ${esc(a.founderText)}</p>
+    </div>
+  </div>
+</section>`;
+}
+function buildAboutLocal(l) {
+  const t = T[l]; const c = C[l]; const a = ABOUT[l];
+  const crumbs = [{ name: t.home, href: url.home(l) }, { name: a.nav, href: url.about(l) }];
+  const p = { l, path: url.about(l), altPath: url.about(other(l)), title: a.metaTitle, description: a.metaDesc, crumbs, section: 'about', bodyClass: 'about', webPageType: 'AboutPage',
+    schema: aboutSchema(l), seoX: pageSeo('about', l) };
+  const groups = CONTENT.groups.filter(g => services.some(s => s.group === g));
+  const main = `
+<section class="page-hero">
+  <div class="container">
+    ${crumbsHtml(p)}
+    <p class="eyebrow eyebrow-light">${esc(t.brand)}</p>
+    <h1>${esc(a.h1)}</h1>
+    <p class="page-lead">${esc(a.lead)}</p>
+    <div class="hero-actions"><a class="btn btn-primary btn-lg" href="${waLink(t.waDefault)}" target="_blank" rel="noopener" data-wa>${whatsapp()}<span>${t.waLong}</span></a><a class="btn btn-ghost-light btn-lg" href="${url.services(l)}">${t.explore}</a></div>
+  </div>
+</section>
+<section class="section" aria-labelledby="about-who">
+  <div class="container narrow reveal">
+    <h2 id="about-who">${esc(a.whoTitle)}</h2>
+    <div class="prose">${a.who.map(x => `<p>${esc(x)}</p>`).join('')}</div>
+  </div>
+</section>
+<section class="section section-alt" aria-labelledby="about-services">
+  <div class="container">
+    <div class="section-head reveal"><h2 id="about-services">${esc(a.servicesTitle)}</h2><p>${esc(a.servicesLead)}</p></div>
+    <div class="about-services">${groups.map(g => `<div class="about-services-group reveal"><h3>${esc(t.groups[g])}</h3><ul>${services.filter(s => s.group === g).map(s => `<li><a href="${url.service(l, s.slug)}">${esc(s[l].name)}</a><span>${esc(s[l].short)}</span></li>`).join('')}</ul></div>`).join('')}</div>
+  </div>
+</section>
+<section class="section section-process compact" aria-labelledby="about-how">
+  <div class="container">
+    <div class="section-head center reveal"><p class="eyebrow eyebrow-light">${esc(a.howTitle)}</p><h2 id="about-how">${esc(c.processTitle)}</h2></div>
+    <ol class="process-list">${c.process.map((x, i) => `<li class="process-step reveal"><span class="step-num">${num(i + 1, l)}</span><h3>${esc(x.t)}</h3><p>${esc(x.d)}</p></li>`).join('')}</ol>
+  </div>
+</section>
+<section class="section" aria-labelledby="about-values">
+  <div class="container">
+    <div class="section-head reveal"><h2 id="about-values">${esc(a.valuesTitle)}</h2></div>
+    <div class="grid grid-4">${a.values.map(v => `<article class="benefit reveal">${icon('check', 'icon icon-check')}<h3>${esc(v.t)}</h3><p>${esc(v.d)}</p></article>`).join('')}</div>
+  </div>
+</section>
+${founderSection(l)}
+${faqHtml(a.faqs, l, 'faq', a.faqTitle)}`;
+  sitemap.push({ en: url.about('en'), ar: url.about('ar'), l, lastmod: '2026-12-22' });
+  return page(p, main);
+}
+
+/** About page from the CMS (built when its intro block is published in the admin). */
+function buildAboutCms(l) {
   const t = T[l]; const a = CONTENT.about[l];
   const intro = a.intro || {};
   const crumbs = [{ name: t.home, href: url.home(l) }, { name: intro.title || t.nav.about, href: `/${l}/about/` }];
-  const p = { l, path: `/${l}/about/`, altPath: `/${other(l)}/about/`, title: intro.meta_title || `${intro.title} | ${t.brand}`, description: intro.meta_description || intro.text || '', crumbs, bodyClass: 'about', webPageType: 'AboutPage', seoX: pageSeo('about', l) };
+  const p = { l, path: `/${l}/about/`, altPath: `/${other(l)}/about/`, title: intro.meta_title || `${intro.title} | ${t.brand}`, description: intro.meta_description || intro.text || '', crumbs, section: 'about', bodyClass: 'about', webPageType: 'AboutPage', seoX: pageSeo('about', l) };
   const para = txt => String(txt || '').split(/\n{2,}/).filter(Boolean).map(x => `<p>${esc(x)}</p>`).join('');
   const block = (k, inner) => a[k] ? `<section class="section${k === 'vision' || k === 'team' ? ' section-alt' : ''}" aria-labelledby="about-${k}"><div class="container narrow reveal"><h2 id="about-${k}">${esc(a[k].title || '')}</h2>${inner}</div></section>` : '';
   const values = a.values ? `<section class="section section-alt" aria-labelledby="about-values"><div class="container"><div class="section-head reveal"><h2 id="about-values">${esc(a.values.title || '')}</h2></div><div class="grid grid-4">${(a.values.items || []).map(v => `<article class="benefit reveal">${icon(v.icon || 'check', 'icon icon-check')}<h3>${esc(v.title)}</h3><p>${esc(v.text)}</p></article>`).join('')}</div></div></section>` : '';
@@ -1218,8 +1383,9 @@ function buildAbout(l) {
 ${block('mission', para(a.mission && a.mission.text))}
 ${block('vision', para(a.vision && a.vision.text))}
 ${values}
-${team}`;
-  sitemap.push({ en: '/en/about/', ar: '/ar/about/', l });
+${team}
+${founderSection(l)}`;
+  sitemap.push({ en: url.about('en'), ar: url.about('ar'), l });
   return page(p, main);
 }
 
@@ -1243,22 +1409,17 @@ function buildSite(content, { collect = false } = {}) {
     write(`${l}/contact/index.html`, buildContact(l));
     write(`${l}/careers/index.html`, buildCareers(l));
     for (const pos of POSITIONS) write(`${l}/careers/${pos.slug}/index.html`, buildPosition(pos, l));
-    if (CONTENT.about) write(`${l}/about/index.html`, buildAbout(l));
+    write(`${l}/about/index.html`, buildAbout(l));
     write(`${l}/privacy/index.html`, buildLegal('privacy', l));
     write(`${l}/terms/index.html`, buildLegal('terms', l));
   }
   write('404.html', build404());
   write('sitemap.xml', buildSitemap());
-  write('robots.txt', `# NAFEER DIGITAL
-User-agent: *
-Allow: /
-Disallow: /scripts/
-Disallow: /admin/
-Disallow: /api/
-
-Sitemap: ${BASE}/sitemap.xml
-`);
-  const pages = LANGS.length * (3 + services.length + articlesMeta.length + work.length + 3 + POSITIONS.length + 2 + (CONTENT.about ? 1 : 0));
+  write('robots.txt', buildRobots());
+  write('llms.txt', buildLlms(false));
+  write('llms-full.txt', buildLlms(true));
+  write(`${INDEXNOW_KEY}.txt`, INDEXNOW_KEY);
+  const pages = LANGS.length * (3 + services.length + articlesMeta.length + work.length + 3 + POSITIONS.length + 2 + 1);
   const files = OUT; OUT = null;
   return { pages, sitemapEntries: sitemap.length * 2, files };
 }
@@ -1272,8 +1433,6 @@ function pruneStale(content) {
       if (!fs.existsSync(d)) continue;
       for (const f of fs.readdirSync(d)) if (!set.has(f)) { fs.rmSync(path.join(d, f), { recursive: true, force: true }); console.log(`removed stale ${l}/${dir}/${f}`); }
     }
-    const about = path.join(ROOT, l, 'about');
-    if (!content.about && fs.existsSync(about)) { fs.rmSync(about, { recursive: true, force: true }); console.log(`removed ${l}/about/`); }
   }
 }
 
