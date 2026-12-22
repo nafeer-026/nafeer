@@ -19,6 +19,7 @@ const FOUNDER = {
 const SAME_AS = [
   'https://www.linkedin.com/company/144266546/',
   'https://www.tiktok.com/@nafeerdigital.com',
+  'https://www.youtube.com/@nafeerdigital',
 ];
 
 // IndexNow key: served at /<key>.txt (written by the build). Ping Bing/IndexNow after deploy with this key.
