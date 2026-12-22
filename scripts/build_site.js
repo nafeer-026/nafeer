@@ -20,7 +20,7 @@ const { serviceFaqs, serviceAnswer, ANSWER_LABEL } = require('./site/aeo');
 
 const ROOT = path.resolve(__dirname, '..');
 const BASE = 'https://nafeerdigital.com';
-const VERSION = '5.11.0'; // 5.11.0: About page, home About strip, author byline link (SEO/GEO/AEO); 5.10.0: enquiry forms also save the lead to the admin (POST /api/lead) before WhatsApp/email; 5.9.2: Privacy/Terms footer links (5.9.1: closed-vacancy notice style; 5.9.0: Microsoft Clarity loader in site.js)
+const VERSION = '5.11.1'; // 5.11.1: About page uses the owner's text; 5.11.0: About page, home About strip, author byline link (SEO/GEO/AEO); 5.10.0: enquiry forms also save the lead to the admin (POST /api/lead) before WhatsApp/email; 5.9.2: Privacy/Terms footer links (5.9.1: closed-vacancy notice style; 5.9.0: Microsoft Clarity loader in site.js)
 const CAREERS_JS_VERSION = '2.1.0'; // careers: seats + position application forms (assets/js/careers.js)
 const BUILD_DATE = '2026-12-15';
 const LANGS = ['en', 'ar'];
@@ -142,7 +142,7 @@ function orgSchema() {
     url: `${BASE}/`,
     logo: { '@type': 'ImageObject', '@id': `${BASE}/#logo`, url: `${BASE}/assets/images/brand/nafeer-logo.png`, width: 362, height: 347, caption: 'NAFEER DIGITAL' },
     image: { '@id': `${BASE}/#logo` },
-    description: 'NAFEER DIGITAL is a digital marketing agency based in Malaysia, serving businesses worldwide in English and Arabic: website design, SEO, content, social media, email, paid campaigns, B2B lead generation, strategy and analytics.',
+    description: 'NAFEER DIGITAL is a digital marketing and technology agency based in Malaysia, serving businesses worldwide in English and Arabic: website design, SEO, content, social media, email, paid campaigns, B2B lead generation, strategy and analytics.',
     email: ST.contact.email,
     telephone: ST.contact.phone_display,
     address: { '@type': 'PostalAddress', addressCountry: 'MY' },
@@ -157,7 +157,7 @@ function orgSchema() {
 /** The founder as a Person (FOUNDER in scripts/site/about.js). */
 function personSchema() {
   return {
-    '@type': 'Person', '@id': `${BASE}/#founder`, name: FOUNDER.name, alternateName: FOUNDER.nameAr, jobTitle: FOUNDER.role,
+    '@type': 'Person', '@id': `${BASE}/#founder`, name: FOUNDER.name, alternateName: FOUNDER.nameAr, jobTitle: FOUNDER.jobTitle, description: FOUNDER.description,
     url: abs(url.about('en')), worksFor: { '@id': `${BASE}/#organization` }, knowsLanguage: ['en', 'ar']
   };
 }
@@ -781,7 +781,7 @@ function buildArticle(a, l) {
       ${d.refs && d.refs.length ? `<section class="article-refs" aria-labelledby="refs-title"><h2 id="refs-title">${t.references}</h2><ol>${d.refs.map(r => `<li><a href="${r.u}" target="_blank" rel="noopener">${esc(r.t)}</a></li>`).join('')}</ol></section>` : ''}
       <section class="author-box" aria-label="${l === 'ar' ? 'عن الكاتب' : 'About the author'}">
         <img src="/assets/images/brand/nafeer-emblem.webp" alt="" width="64" height="64" loading="lazy" decoding="async">
-        <div><p class="author-name"><a href="${url.about(l)}" rel="author">${esc(l === 'ar' ? FOUNDER.nameAr : FOUNDER.name)}</a></p><p class="author-role">${esc(ABOUT[l].authorRole)}</p><p>${esc(ABOUT[l].authorBio)} <a href="${url.about(l)}">${esc(ABOUT[l].aboutLink)}</a></p></div>
+        <div><p class="author-name"><a href="${url.about(l)}" rel="author">${esc(l === 'ar' ? FOUNDER.nameAr : FOUNDER.name)}</a></p><p class="author-role">${esc(l === 'ar' ? FOUNDER.roleAr : FOUNDER.role)}</p><p>${esc(ABOUT[l].authorBio)} <a href="${url.about(l)}">${esc(ABOUT[l].aboutLink)}</a></p></div>
       </section>
     </div>
     <aside class="article-aside">
@@ -1302,58 +1302,41 @@ function aboutSchema(l) {
   return [faqSchema(ABOUT[l].faqs, pageUrl)];
 }
 function founderSection(l) {
-  const a = ABOUT[l];
   const name = l === 'ar' ? FOUNDER.nameAr : FOUNDER.name;
   const role = l === 'ar' ? FOUNDER.roleAr : FOUNDER.role;
   return `<section class="section" id="founder" aria-labelledby="about-founder">
   <div class="container narrow">
     <div class="founder-card reveal">
-      <p class="eyebrow">${esc(a.founderTitle)}</p>
       <h2 id="about-founder">${esc(name)}</h2>
-      <p class="founder-role">${esc(role)}, ${esc(T[l].brand)}</p>
-      <p>${esc(name)} ${esc(a.founderText)}</p>
+      <p class="founder-role">${esc(role)}</p>
     </div>
   </div>
 </section>`;
 }
+/** Owner's About text: **bold** and [[service-slug|text]] links to service pages. */
+function aboutInline(txt, l) {
+  return esc(txt)
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\[\[([a-z0-9-]+)\|(.+?)\]\]/g, (m, slug, text) => (svc(slug) ? `<a href="${url.service(l, slug)}">${text}</a>` : text));
+}
 function buildAboutLocal(l) {
-  const t = T[l]; const c = C[l]; const a = ABOUT[l];
+  const t = T[l]; const a = ABOUT[l];
   const crumbs = [{ name: t.home, href: url.home(l) }, { name: a.nav, href: url.about(l) }];
   const p = { l, path: url.about(l), altPath: url.about(other(l)), title: a.metaTitle, description: a.metaDesc, crumbs, section: 'about', bodyClass: 'about', webPageType: 'AboutPage',
     schema: aboutSchema(l), seoX: pageSeo('about', l) };
-  const groups = CONTENT.groups.filter(g => services.some(s => s.group === g));
   const main = `
 <section class="page-hero">
   <div class="container">
     ${crumbsHtml(p)}
-    <p class="eyebrow eyebrow-light">${esc(t.brand)}</p>
     <h1>${esc(a.h1)}</h1>
-    <p class="page-lead">${esc(a.lead)}</p>
+    <p class="page-lead about-tagline">${esc(a.tagline)}</p>
     <div class="hero-actions"><a class="btn btn-primary btn-lg" href="${waLink(t.waDefault)}" target="_blank" rel="noopener" data-wa>${whatsapp()}<span>${t.waLong}</span></a><a class="btn btn-ghost-light btn-lg" href="${url.services(l)}">${t.explore}</a></div>
   </div>
 </section>
-<section class="section" aria-labelledby="about-who">
+<section class="section" aria-label="${esc(a.h1)}">
   <div class="container narrow reveal">
-    <h2 id="about-who">${esc(a.whoTitle)}</h2>
-    <div class="prose">${a.who.map(x => `<p>${esc(x)}</p>`).join('')}</div>
-  </div>
-</section>
-<section class="section section-alt" aria-labelledby="about-services">
-  <div class="container">
-    <div class="section-head reveal"><h2 id="about-services">${esc(a.servicesTitle)}</h2><p>${esc(a.servicesLead)}</p></div>
-    <div class="about-services">${groups.map(g => `<div class="about-services-group reveal"><h3>${esc(t.groups[g])}</h3><ul>${services.filter(s => s.group === g).map(s => `<li><a href="${url.service(l, s.slug)}">${esc(s[l].name)}</a><span>${esc(s[l].short)}</span></li>`).join('')}</ul></div>`).join('')}</div>
-  </div>
-</section>
-<section class="section section-process compact" aria-labelledby="about-how">
-  <div class="container">
-    <div class="section-head center reveal"><p class="eyebrow eyebrow-light">${esc(a.howTitle)}</p><h2 id="about-how">${esc(c.processTitle)}</h2></div>
-    <ol class="process-list">${c.process.map((x, i) => `<li class="process-step reveal"><span class="step-num">${num(i + 1, l)}</span><h3>${esc(x.t)}</h3><p>${esc(x.d)}</p></li>`).join('')}</ol>
-  </div>
-</section>
-<section class="section" aria-labelledby="about-values">
-  <div class="container">
-    <div class="section-head reveal"><h2 id="about-values">${esc(a.valuesTitle)}</h2></div>
-    <div class="grid grid-4">${a.values.map(v => `<article class="benefit reveal">${icon('check', 'icon icon-check')}<h3>${esc(v.t)}</h3><p>${esc(v.d)}</p></article>`).join('')}</div>
+    <div class="prose about-prose">${a.body.map(x => `<p>${aboutInline(x, l)}</p>`).join('')}</div>
+    <p class="about-closing"><strong>${esc(a.closing)}</strong></p>
   </div>
 </section>
 ${founderSection(l)}
