@@ -16,6 +16,9 @@ const FOUNDER = {
 
 // Add social profile URLs here (LinkedIn company page, Instagram, Facebook, Google Business Profile...).
 // They are output as Organization "sameAs" on every page. Leave empty until the profiles are live.
+// LinkedIn company page, linked from the About page founder card.
+const LINKEDIN = 'https://www.linkedin.com/company/144266546/';
+
 const SAME_AS = [
   'https://www.linkedin.com/company/144266546/',
   'https://www.tiktok.com/@nafeerdigital.com',
@@ -53,7 +56,34 @@ const ABOUT = {
     stripEyebrow: 'About NAFEER DIGITAL',
     stripLink: 'More about us',
     authorBio: 'Mohamed Alneel is the founder of NAFEER DIGITAL, a digital marketing agency based in Malaysia that works in English and Arabic. Articles are written and reviewed with the NAFEER DIGITAL team. We cite official documentation where we rely on it and do not publish invented statistics or client results.',
-    aboutLink: 'About NAFEER DIGITAL'
+    aboutLink: 'About NAFEER DIGITAL',
+    // About page design labels (5.12.0). Facts only, no invented numbers.
+    ui: {
+      eyebrow: 'About us',
+      floatA: 'Based in Malaysia · Serving businesses worldwide',
+      floatB: 'English & Arabic',
+      storyEyebrow: 'Our story',
+      factsTitle: 'At a glance',
+      facts: ['Founded by Mohamed Alneel', 'Based in Malaysia', 'English & Arabic'],
+      servicesEyebrow: 'What we do',
+      servicesTitle: 'Our services',
+      services: [
+        ['digital-marketing-strategy', 'Digital marketing strategy'],
+        ['website-design-development', 'Website design and development'],
+        ['seo', 'Search engine optimisation (SEO)'],
+        ['social-media-marketing', 'Social media marketing'],
+        ['content-marketing', 'Content creation'],
+        ['b2b-lead-generation', 'Lead generation'],
+        [null, 'Marketing automation'],
+        [null, 'Performance optimisation']
+      ],
+      beliefEyebrow: 'What drives us',
+      founderEyebrow: 'The founder',
+      linkedin: 'NAFEER DIGITAL on LinkedIn',
+      ctaTitle: "Let's grow your business together",
+      heroAlt: 'A calm studio desk with a laptop showing a rising growth chart and a gold arrow sculpture against a deep green wall',
+      founderAlt: 'Flat lay of an open notebook, gold pens, a laptop and coffee in a green cup on cream linen'
+    }
   },
   ar: {
     nav: 'من نحن',
@@ -82,8 +112,34 @@ const ABOUT = {
     stripEyebrow: 'عن نفير الرقمي',
     stripLink: 'المزيد عنا',
     authorBio: 'محمد النيل مؤسس نفير الرقمي، وهي وكالة تسويق رقمي مقرها ماليزيا تعمل بالعربية والإنجليزية. تُكتب المقالات وتُراجع مع فريق نفير الرقمي. نستشهد بالوثائق الرسمية حيث نعتمد عليها، ولا ننشر إحصاءات أو نتائج عملاء مختلقة.',
-    aboutLink: 'عن نفير الرقمي'
+    aboutLink: 'عن نفير الرقمي',
+    ui: {
+      eyebrow: 'من نحن',
+      floatA: 'مقرنا ماليزيا · نخدم الأنشطة التجارية حول العالم',
+      floatB: 'بالعربية والإنجليزية',
+      storyEyebrow: 'قصتنا',
+      factsTitle: 'لمحة سريعة',
+      facts: ['أسّسها محمد النيل', 'مقرنا ماليزيا', 'بالعربية والإنجليزية'],
+      servicesEyebrow: 'ماذا نقدّم',
+      servicesTitle: 'خدماتنا',
+      services: [
+        ['digital-marketing-strategy', 'استراتيجية التسويق الرقمي'],
+        ['website-design-development', 'تصميم المواقع وتطويرها'],
+        ['seo', 'تحسين محركات البحث'],
+        ['social-media-marketing', 'التسويق عبر وسائل التواصل الاجتماعي'],
+        ['content-marketing', 'صناعة المحتوى'],
+        ['b2b-lead-generation', 'توليد العملاء المحتملين'],
+        [null, 'أتمتة التسويق'],
+        [null, 'تحسين الأداء']
+      ],
+      beliefEyebrow: 'ما يحرّكنا',
+      founderEyebrow: 'المؤسس',
+      linkedin: 'نفير الرقمي على LinkedIn',
+      ctaTitle: 'لننمِّ نشاطك التجاري معاً',
+      heroAlt: 'مكتب هادئ عليه حاسوب محمول يعرض منحنى نمو صاعداً ومجسّم سهم ذهبي أمام جدار أخضر داكن',
+      founderAlt: 'دفتر مفتوح وأقلام ذهبية وحاسوب محمول وفنجان قهوة أخضر على قماش كتان كريمي'
+    }
   }
 };
 
-module.exports = { FOUNDER, SAME_AS, INDEXNOW_KEY, ABOUT };
+module.exports = { FOUNDER, LINKEDIN, SAME_AS, INDEXNOW_KEY, ABOUT };

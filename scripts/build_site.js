@@ -15,12 +15,12 @@ const source = require('./site/source');
 const { icon, whatsapp } = require('./site/icons');
 const { POSITIONS } = require('./site/positions');
 const { LEGAL, EFFECTIVE: LEGAL_DATE } = require('./site/legal');
-const { FOUNDER, SAME_AS, INDEXNOW_KEY, ABOUT } = require('./site/about');
+const { FOUNDER, LINKEDIN, SAME_AS, INDEXNOW_KEY, ABOUT } = require('./site/about');
 const { serviceFaqs, serviceAnswer, ANSWER_LABEL } = require('./site/aeo');
 
 const ROOT = path.resolve(__dirname, '..');
 const BASE = 'https://nafeerdigital.com';
-const VERSION = '5.11.1'; // 5.11.1: About page uses the owner's text; 5.11.0: About page, home About strip, author byline link (SEO/GEO/AEO); 5.10.0: enquiry forms also save the lead to the admin (POST /api/lead) before WhatsApp/email; 5.9.2: Privacy/Terms footer links (5.9.1: closed-vacancy notice style; 5.9.0: Microsoft Clarity loader in site.js)
+const VERSION = '5.12.0'; // 5.12.0: About page redesign (split hero with brand image, story + facts panel, numbered services, belief band, founder card, accordion FAQ); 5.11.1: About page uses the owner's text; 5.11.0: About page, home About strip, author byline link (SEO/GEO/AEO); 5.10.0: enquiry forms also save the lead to the admin (POST /api/lead) before WhatsApp/email; 5.9.2: Privacy/Terms footer links (5.9.1: closed-vacancy notice style; 5.9.0: Microsoft Clarity loader in site.js)
 const CAREERS_JS_VERSION = '2.1.0'; // careers: seats + position application forms (assets/js/careers.js)
 const BUILD_DATE = '2026-12-15';
 const LANGS = ['en', 'ar'];
@@ -1301,45 +1301,106 @@ function aboutSchema(l) {
   const pageUrl = abs(url.about(l));
   return [faqSchema(ABOUT[l].faqs, pageUrl)];
 }
-function founderSection(l) {
-  const name = l === 'ar' ? FOUNDER.nameAr : FOUNDER.name;
-  const role = l === 'ar' ? FOUNDER.roleAr : FOUNDER.role;
-  return `<section class="section" id="founder" aria-labelledby="about-founder">
-  <div class="container narrow">
-    <div class="founder-card reveal">
-      <h2 id="about-founder">${esc(name)}</h2>
-      <p class="founder-role">${esc(role)}</p>
-    </div>
-  </div>
-</section>`;
-}
 /** Owner's About text: **bold** and [[service-slug|text]] links to service pages. */
 function aboutInline(txt, l) {
   return esc(txt)
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/\[\[([a-z0-9-]+)\|(.+?)\]\]/g, (m, slug, text) => (svc(slug) ? `<a href="${url.service(l, slug)}">${text}</a>` : text));
 }
+/** About page images (generated, brand palette; no text, logos or faces). */
+const ABOUT_IMG = {
+  hero: { src: '/assets/images/about/about-hero.webp', src640: '/assets/images/about/about-hero-640.webp', w: 1120, h: 1390 },
+  founder: { src: '/assets/images/about/about-founder.webp', src800: '/assets/images/about/about-founder-800.webp', w: 1200, h: 896 },
+  og: '/assets/images/about/og-about.jpg'
+};
 function buildAboutLocal(l) {
-  const t = T[l]; const a = ABOUT[l];
+  const t = T[l]; const a = ABOUT[l]; const u = a.ui;
   const crumbs = [{ name: t.home, href: url.home(l) }, { name: a.nav, href: url.about(l) }];
+  const H = ABOUT_IMG.hero; const F = ABOUT_IMG.founder;
+  const heroSizes = '(min-width: 960px) 40vw, 92vw';
   const p = { l, path: url.about(l), altPath: url.about(other(l)), title: a.metaTitle, description: a.metaDesc, crumbs, section: 'about', bodyClass: 'about', webPageType: 'AboutPage',
-    schema: aboutSchema(l), seoX: pageSeo('about', l) };
+    schema: aboutSchema(l), seoX: pageSeo('about', l), ogImage: BASE + ABOUT_IMG.og, ogImageAlt: u.heroAlt,
+    preloadImage: { src: H.src, srcset: `${H.src640} 640w, ${H.src} ${H.w}w`, sizes: heroSizes },
+    band: { title: u.ctaTitle } };
+  const name = l === 'ar' ? FOUNDER.nameAr : FOUNDER.name;
+  const role = l === 'ar' ? FOUNDER.roleAr : FOUNDER.role;
+  const b = a.body;
+  const pad = i => String(i + 1).padStart(2, '0');
+  const svcItem = ([slug, label], i) => {
+    const inner = `<span class="ab-svc-num">${pad(i)}</span><span class="ab-svc-name">${esc(label)}</span>`;
+    return slug && svc(slug)
+      ? `<li class="ab-svc reveal"><a href="${url.service(l, slug)}">${inner}${arrow('icon ab-svc-arrow')}</a></li>`
+      : `<li class="ab-svc reveal"><div>${inner}</div></li>`;
+  };
   const main = `
-<section class="page-hero">
+<section class="ab-hero" aria-labelledby="about-title">
   <div class="container">
     ${crumbsHtml(p)}
-    <h1>${esc(a.h1)}</h1>
-    <p class="page-lead about-tagline">${esc(a.tagline)}</p>
-    <div class="hero-actions"><a class="btn btn-primary btn-lg" href="${waLink(t.waDefault)}" target="_blank" rel="noopener" data-wa>${whatsapp()}<span>${t.waLong}</span></a><a class="btn btn-ghost-light btn-lg" href="${url.services(l)}">${t.explore}</a></div>
+    <div class="ab-hero-grid">
+      <div class="ab-hero-copy">
+        <p class="ab-eyebrow">${esc(u.eyebrow)}</p>
+        <h1 id="about-title">${esc(a.h1)}</h1>
+        <p class="ab-tagline">${esc(a.tagline)}</p>
+        <p class="ab-lead">${esc(a.metaDesc)}</p>
+        <div class="he-actions">
+          <a class="he-btn" href="${waLink(t.waDefault)}" target="_blank" rel="noopener" data-wa>${whatsapp()}<span>${t.waLong}</span></a>
+          <a class="he-link" href="${url.services(l)}">${t.explore}</a>
+        </div>
+      </div>
+      <figure class="ab-hero-media">
+        <div class="ab-frame">${picture({ src: H.src, src640: H.src640, alt: u.heroAlt, w: H.w, h: H.h, eager: true, sizes: heroSizes })}</div>
+        <figcaption class="ab-float"><span class="ab-float-dot" aria-hidden="true"></span><span><strong>${esc(u.floatA)}</strong><small>${esc(u.floatB)}</small></span></figcaption>
+      </figure>
+    </div>
   </div>
 </section>
-<section class="section" aria-label="${esc(a.h1)}">
-  <div class="container narrow reveal">
-    <div class="prose about-prose">${a.body.map(x => `<p>${aboutInline(x, l)}</p>`).join('')}</div>
-    <p class="about-closing"><strong>${esc(a.closing)}</strong></p>
+<section class="section ab-story" aria-labelledby="about-story">
+  <div class="container ab-story-grid">
+    <div class="ab-story-text reveal">
+      <p class="ab-eyebrow" id="about-story">${esc(u.storyEyebrow)}</p>
+      <div class="ab-prose">
+        <p class="ab-opening">${aboutInline(b[0], l)}</p>
+        <p>${aboutInline(b[2], l)}</p>
+        <p>${aboutInline(b[4], l)}</p>
+      </div>
+    </div>
+    <aside class="ab-side reveal" aria-label="${esc(u.factsTitle)}">
+      <img class="ab-side-emblem" src="/assets/images/brand/nafeer-emblem.webp" alt="" width="256" height="256" loading="lazy" decoding="async">
+      <p class="ab-side-title">${esc(u.factsTitle)}</p>
+      <ul class="ab-facts">${u.facts.map(f => `<li>${icon('check', 'icon')}<span>${esc(f)}</span></li>`).join('')}</ul>
+    </aside>
   </div>
 </section>
-${founderSection(l)}
+<section class="section ab-services" aria-labelledby="about-services">
+  <div class="container">
+    <div class="ab-services-head reveal">
+      <div><p class="ab-eyebrow">${esc(u.servicesEyebrow)}</p><h2 id="about-services">${esc(u.servicesTitle)}</h2></div>
+      <p class="ab-services-intro">${aboutInline(b[3], l)}</p>
+    </div>
+    <ol class="ab-svc-grid">${u.services.map(svcItem).join('')}</ol>
+  </div>
+</section>
+<section class="ab-belief" aria-labelledby="about-belief">
+  <div class="container ab-belief-inner reveal">
+    <p class="ab-eyebrow ab-eyebrow-light" id="about-belief">${esc(u.beliefEyebrow)}</p>
+    <blockquote class="ab-quote"><span class="ab-quote-mark" aria-hidden="true">${l === 'ar' ? '”' : '“'}</span><p><strong>${esc(a.closing)}</strong></p></blockquote>
+    <p class="ab-belief-line">${aboutInline(b[5], l)}</p>
+  </div>
+</section>
+<section class="section ab-founder" id="founder" aria-labelledby="about-founder">
+  <div class="container">
+    <div class="ab-founder-card reveal">
+      <div class="ab-founder-media">${picture({ src: F.src, src640: F.src800, alt: u.founderAlt, w: F.w, h: F.h, sizes: '(min-width: 960px) 45vw, 92vw' }).replace(' 640w', ' 800w')}</div>
+      <div class="ab-founder-body">
+        <p class="ab-eyebrow">${esc(u.founderEyebrow)}</p>
+        <h2 id="about-founder">${esc(name)}</h2>
+        <p class="ab-founder-role">${esc(role)}</p>
+        <p>${aboutInline(b[1], l)}</p>
+        <a class="he-link ab-founder-link" href="${LINKEDIN}" target="_blank" rel="noopener">${esc(u.linkedin)}</a>
+      </div>
+    </div>
+  </div>
+</section>
 ${faqHtml(a.faqs, l, 'faq', a.faqTitle)}`;
   sitemap.push({ en: url.about('en'), ar: url.about('ar'), l, lastmod: '2026-12-22' });
   return page(p, main);
