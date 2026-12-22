@@ -1,0 +1,216 @@
+# NAFEER DIGITAL (نفير الرقمي)
+
+> NAFEER DIGITAL is a digital marketing agency based in Malaysia, serving businesses worldwide in English and Arabic. Services: website design and development, SEO (including technical and local SEO), content marketing, social media marketing, email marketing, PPC and Google Ads, B2B lead generation, branding, digital marketing strategy and marketing analytics.
+
+## Key facts
+
+- Name: NAFEER DIGITAL (Arabic: نفير الرقمي)
+- Type: digital marketing agency
+- Based in: Malaysia
+- Serves: businesses worldwide (work is done online via WhatsApp, email and video calls)
+- Languages: English and Arabic (separate pages for each language, right-to-left Arabic)
+- Founder: Mohamed Alneel
+- Website: https://nafeerdigital.com/
+- Email: nafeerdigital@gmail.com
+- WhatsApp / phone: +60 11-7006 6150 (https://wa.me/601170066150)
+- Pricing: quoted per project in a written proposal after a short conversation; no fixed public prices
+- Principles: strategy before tactics, honest measurement, no guaranteed rankings, no invented statistics, no fake reviews
+
+## Services (English)
+
+- [Search Engine Optimisation (SEO)](https://nafeerdigital.com/en/services/seo/): Be found by people who are already searching for what you sell, with pages that answer their questions and lead to an enquiry.
+  - In short: SEO (search engine optimisation) is the work of making your website easier for search engines to understand and more useful to visitors, so it appears when customers search for what you offer. It suits businesses that want steady enquiries from Google over time, rather than paying for every visit.
+  - Q: How long does SEO take to show results? A: It depends on your site, your market and how much needs fixing. Technical and on-page fixes can be reflected once pages are recrawled, while new content usually takes longer to earn visibility. We set expectations after the audit rather than promising a date.
+  - Q: Can you guarantee first place on Google? A: No. Nobody outside Google controls rankings, and Google itself warns against anyone who guarantees them. What we can commit to is careful, transparent work that follows Google’s published guidelines.
+  - Q: Do you offer SEO in Arabic? A: Yes. We plan and write Arabic pages for Arabic-speaking searchers, with their own URLs, titles and language tags, rather than translating English pages word for word.
+  - Q: What do you need from us to start? A: A list of your main services and markets, access to Google Search Console if it is set up, and someone who can answer questions about your customers.
+  - Q: How much does SEO cost? A: It depends on the scope, your markets and how much needs doing. After a short conversation about your goals, we send a written proposal with a clear price, so you know exactly what you are agreeing to before any work starts.
+  - Q: Do you work with businesses outside Malaysia? A: Yes. We are based in Malaysia and work with businesses worldwide. Most of the work happens online through WhatsApp, email and video calls, and we plan around the markets and languages you sell in.
+- [Technical SEO](https://nafeerdigital.com/en/services/technical-seo/): Fix the hidden issues that stop search engines from crawling, understanding and showing your pages, and make the site faster for visitors.
+  - In short: Technical SEO is the part of SEO that checks whether search engines can crawl, index and correctly read your website: structure, canonical tags, redirects, page speed, mobile usability and structured data. It is for businesses with an existing site, especially after a redesign, a migration or an unexplained drop in search traffic.
+  - Q: What is the difference between SEO and technical SEO? A: SEO covers everything that affects how your site appears in search, including content and links. Technical SEO is the part that deals with crawling, indexing, speed, structured data and site architecture.
+  - Q: Do I need technical SEO if my site is small? A: Small sites usually need less of it, but a single wrong setting, such as an accidental noindex tag or a broken redirect, can hide important pages. A one-off audit is often enough.
+  - Q: Can you work with our existing developer? A: Yes. We often write the findings as developer tickets and review the changes before they go live.
+  - Q: What are Core Web Vitals? A: They are Google’s measures of real-world loading speed, responsiveness and visual stability. Google documents them publicly in Search Central, and we use them to prioritise speed work.
+  - Q: Do you offer technical SEO for Arabic and bilingual websites? A: Yes. We check right-to-left rendering, Arabic URLs, language tags, the links between the English and Arabic versions of each page, and that each language has its own correct metadata. We can write the findings in English or Arabic.
+  - Q: Do you work with businesses outside Malaysia? A: Yes. We are based in Malaysia and work with businesses worldwide. Most of the work happens online through WhatsApp, email and video calls, and we plan around the markets and languages you sell in.
+- [Local SEO](https://nafeerdigital.com/en/services/local-seo/): Help nearby customers find you on Google Search and Maps, trust what they see and contact you in one tap.
+  - In short: Local SEO helps your business appear when people search for a service near them, on Google Maps and in local results. It combines your Google Business Profile, consistent business details and location pages. It is for clinics, shops, trade suppliers and service businesses that serve customers in specific cities or areas.
+  - Q: Do I need a physical address for local SEO? A: You need a real location or a real service area. Google Business Profile supports businesses that visit customers, and you can hide your address if customers do not come to you.
+  - Q: Can you buy or write reviews for us? A: No. Fake or incentivised reviews break platform policies and can get a profile restricted. We help you ask real customers in a compliant way.
+  - Q: How many location pages should we have? A: One for each area where you genuinely operate and have something specific to say. Thin, copied pages tend to do more harm than good.
+  - Q: Is local SEO only for shops and restaurants? A: No. Clinics, professional firms, trade suppliers and service businesses can all benefit when customers search with a place in mind.
+  - Q: Do you offer local SEO in Arabic? A: Yes. We can write your business description, posts, service details and location pages in Arabic for Arabic-speaking customers, alongside English versions where you need both.
+  - Q: Do you work with businesses outside Malaysia? A: Yes. We are based in Malaysia and work with businesses worldwide. Most of the work happens online through WhatsApp, email and video calls, and we plan around the markets and languages you sell in.
+- [Content Marketing](https://nafeerdigital.com/en/services/content-marketing/): Useful articles, guides and service pages that answer real buyer questions, build trust and move readers towards an enquiry.
+  - In short: Content marketing is publishing genuinely useful material, such as guides, answers and comparisons, that your customers look for while researching a purchase. It builds search visibility and trust at the same time. It suits businesses with a considered sale, where buyers compare options and ask questions before they contact a supplier.
+  - Q: Who writes the content? A: We do, working from interviews and material your team provides. You review every piece for accuracy before it is published.
+  - Q: Do you use AI to write articles? A: We may use tools to help with research or outlines, but every published piece is written, edited and fact-checked by people, and it is based on your real expertise.
+  - Q: How often should we publish? A: As often as you can maintain quality. A few strong, well-linked pieces usually help more than frequent thin posts.
+  - Q: Can you write in both English and Arabic? A: Yes. We create each language version for its own readers, keeping the meaning consistent while adapting examples and phrasing.
+  - Q: How much does content marketing cost? A: It depends on the scope, your markets and how much needs doing. After a short conversation about your goals, we send a written proposal with a clear price, so you know exactly what you are agreeing to before any work starts.
+  - Q: Do you work with businesses outside Malaysia? A: Yes. We are based in Malaysia and work with businesses worldwide. Most of the work happens online through WhatsApp, email and video calls, and we plan around the markets and languages you sell in.
+- [Social Media Marketing](https://nafeerdigital.com/en/services/social-media-marketing/): A focused social presence on the platforms your customers use, with content your team can sustain and a clear route to WhatsApp or your website.
+  - In short: Social media marketing is planning, creating and managing content on platforms such as LinkedIn, Instagram, Facebook and TikTok so the right people recognise your brand and know how to reach you. It is for businesses whose customers spend time on those platforms and who want a consistent, professional presence there.
+  - Q: Which platform is best for my business? A: It depends on who you sell to. B2B companies often prioritise LinkedIn, while consumer brands may focus on Instagram, Facebook or TikTok. We recommend based on your audience, not on trends.
+  - Q: Do you run paid social ads too? A: Paid social can be planned alongside organic content. See our PPC advertising service for how we approach paid campaigns.
+  - Q: Do you reply to comments and messages for us? A: We can set up and run a response routine, and pass enquiries to your team on WhatsApp or email.
+  - Q: Can you post in Arabic? A: Yes. We produce Arabic content written for Arabic-speaking audiences, not literal translations.
+  - Q: How much does social media marketing cost? A: It depends on the scope, your markets and how much needs doing. After a short conversation about your goals, we send a written proposal with a clear price, so you know exactly what you are agreeing to before any work starts.
+  - Q: Do you work with businesses outside Malaysia? A: Yes. We are based in Malaysia and work with businesses worldwide. Most of the work happens online through WhatsApp, email and video calls, and we plan around the markets and languages you sell in.
+- [Email Marketing](https://nafeerdigital.com/en/services/email-marketing/): Permission-based emails that welcome new contacts, follow up on enquiries and keep existing customers informed, without spamming anyone.
+  - In short: Email marketing is sending useful messages to people who have agreed to hear from you, such as welcome series, enquiry follow-ups and customer updates. It is one of the few channels you own outright. It suits businesses with returning customers, longer sales cycles or a growing list of subscribers and leads.
+  - Q: Which email platform do you use? A: We work with the platform you already have where it is suitable, or recommend one that fits your size and budget.
+  - Q: Can we email people who have not subscribed? A: We only run permission-based email. Sending unsolicited bulk email can breach privacy laws and harm your sender reputation.
+  - Q: Do you write Arabic emails? A: Yes, with right-to-left templates that display correctly in common email apps.
+  - Q: How often should we send newsletters? A: As often as you have something useful to say. A steady monthly email often works better than frequent filler.
+  - Q: How much does email marketing cost? A: It depends on the scope, your markets and how much needs doing. After a short conversation about your goals, we send a written proposal with a clear price, so you know exactly what you are agreeing to before any work starts.
+  - Q: Do you work with businesses outside Malaysia? A: Yes. We are based in Malaysia and work with businesses worldwide. Most of the work happens online through WhatsApp, email and video calls, and we plan around the markets and languages you sell in.
+- [Website Design and Development](https://nafeerdigital.com/en/services/website-design-development/): Fast, bilingual websites and landing pages that explain your offer clearly and turn visitors into WhatsApp conversations and enquiries.
+  - In short: Website design and development is planning, designing and building a website or landing page that explains your offer clearly, loads quickly on a phone and makes it easy to contact you. It is for new businesses, companies whose current site looks dated or brings few enquiries, and brands that need an English and Arabic site.
+  - Q: How long does a website take? A: A focused landing page can take a few weeks, while a multi-page bilingual site takes longer. We give a timeline after the brief, once the scope is clear.
+  - Q: Will a redesign hurt our current Google rankings? A: A redesign always carries some risk, but it can be managed. We map old URLs to new ones with redirects, keep valuable content and check Search Console after launch.
+  - Q: Can we edit the website ourselves? A: Yes. We can build on a platform your team can edit, or keep a lightweight static site and handle updates for you.
+  - Q: Do you build Arabic websites? A: Yes. We build full Arabic versions with right-to-left layouts, Arabic typography and their own URLs and metadata.
+  - Q: How much does a website cost? A: It depends on the scope, your markets and how much needs doing. After a short conversation about your goals, we send a written proposal with a clear price, so you know exactly what you are agreeing to before any work starts.
+  - Q: Do you work with businesses outside Malaysia? A: Yes. We are based in Malaysia and work with businesses worldwide. Most of the work happens online through WhatsApp, email and video calls, and we plan around the markets and languages you sell in.
+- [Branding and Brand Strategy](https://nafeerdigital.com/en/services/branding-and-brand-strategy/): Clear positioning, messaging and a consistent visual identity, so customers understand quickly why they should choose you.
+  - In short: Branding and brand strategy define who you serve, what makes you different and how you express it in words and visuals, then turn that into a consistent identity and guidelines. It is for new businesses, companies entering new markets and brands whose message or look has become inconsistent across channels.
+  - Q: Do we need a new logo? A: Not necessarily. Often the existing logo is fine and what is missing is a consistent system around it. We will tell you honestly which applies.
+  - Q: What is the difference between a brand and a logo? A: A logo is one visual symbol. A brand includes your positioning, messages, tone, visual system and the experience customers have with you.
+  - Q: Can you create an Arabic version of our brand? A: Yes. We can adapt messaging and tone for Arabic audiences and define how your identity works in right-to-left layouts.
+  - Q: What do we receive at the end? A: Usually a positioning and messaging document, a visual identity system, brand guidelines and a set of practical templates.
+  - Q: How much does a branding project cost? A: It depends on the scope, your markets and how much needs doing. After a short conversation about your goals, we send a written proposal with a clear price, so you know exactly what you are agreeing to before any work starts.
+  - Q: Do you work with businesses outside Malaysia? A: Yes. We are based in Malaysia and work with businesses worldwide. Most of the work happens online through WhatsApp, email and video calls, and we plan around the markets and languages you sell in.
+- [PPC Advertising](https://nafeerdigital.com/en/services/ppc-advertising/): Paid campaigns on search and social platforms, planned around a clear budget, a specific audience and a measurable enquiry.
+  - In short: PPC (pay-per-click) advertising places paid ads on platforms such as Google, Meta and LinkedIn, and you pay when people click or engage. It can bring visibility quickly, but only while the budget runs. It suits businesses that need enquiries soon, want to test an offer or a market, or are supporting a launch.
+  - Q: How much should we spend on ads? A: There is no universal number. It depends on your market, the platforms and what an enquiry is worth to you. We usually suggest a test budget you are comfortable with, then adjust based on results.
+  - Q: Do you guarantee a return on ad spend? A: No. Results depend on many factors outside our control, including competition and your offer. We do commit to clear tracking, careful management and honest reporting.
+  - Q: Is the ad budget included in your fee? A: No. Ad spend is paid directly to the platform from your own account, so you keep ownership and full visibility.
+  - Q: Which platforms do you run ads on? A: Mainly Google Ads, Meta (Facebook and Instagram) and LinkedIn, chosen by where your audience is.
+  - Q: Can you run ads in Arabic? A: Yes. We write Arabic ad copy for Arabic-speaking audiences and pair it with Arabic landing pages, so the message stays consistent from the ad to the enquiry.
+  - Q: Do you work with businesses outside Malaysia? A: Yes. We are based in Malaysia and work with businesses worldwide. Most of the work happens online through WhatsApp, email and video calls, and we plan around the markets and languages you sell in.
+- [Google Ads Management](https://nafeerdigital.com/en/services/google-ads/): Search campaigns that reach people at the moment they look for your service, with careful keyword control and conversion tracking.
+  - In short: Google Ads management is planning, building and improving paid campaigns that show your business when people search Google for specific terms. Because searchers are already looking for something, it can reach buyers directly. It is for businesses with clear search demand for their services and a landing page ready to turn visitors into enquiries.
+  - Q: What is the difference between Google Ads and SEO? A: Google Ads are paid placements that appear while you pay. SEO aims for unpaid organic results that take longer to earn. Many businesses use both, for different purposes.
+  - Q: Do you use Performance Max? A: Where it suits the goal and there is enough conversion data. For many service businesses we start with focused search campaigns, which give more control.
+  - Q: Who owns the Google Ads account? A: You do. We work inside your account with access you can remove at any time.
+  - Q: How quickly can ads go live? A: Once tracking, ads and landing pages are approved, campaigns can usually launch soon after Google’s ad review.
+  - Q: Can you run Google Ads campaigns in Arabic? A: Yes. We build Arabic keyword lists and ad copy based on how Arabic speakers actually search, and send that traffic to Arabic landing pages rather than English ones.
+  - Q: Do you work with businesses outside Malaysia? A: Yes. We are based in Malaysia and work with businesses worldwide. Most of the work happens online through WhatsApp, email and video calls, and we plan around the markets and languages you sell in.
+- [B2B Lead Generation](https://nafeerdigital.com/en/services/b2b-lead-generation/): Content, search and outreach that help the right business buyers find you, understand your capability and send a qualified enquiry.
+  - In short: B2B lead generation is attracting and qualifying business buyers, such as procurement managers, distributors and technical teams, through content, search, LinkedIn and targeted outreach. It is for manufacturers, suppliers and service firms that sell to other companies, where several people are involved and the decision needs more information and time.
+  - Q: Do you sell lead lists? A: No. We do not sell or buy contact lists. Outreach is aimed at defined accounts and follows platform rules and privacy law.
+  - Q: How do you define a qualified lead? A: Together with you, usually by industry, company type, location, need and timeline, so we are measuring enquiries your sales team actually wants.
+  - Q: Is this suitable for manufacturers? A: Yes. Manufacturers and industrial suppliers often benefit from clear capability pages and export-ready content, as in our work with TAKO.
+  - Q: How long before enquiries arrive? A: It varies by market and sales cycle. Outreach can start conversations sooner, while content and SEO build over a longer period.
+  - Q: Can you reach Arabic-speaking buyers? A: Yes. We prepare Arabic content, outreach messages and landing pages for buyers in Arabic-speaking markets, alongside English versions for international buyers.
+  - Q: Do you work with businesses outside Malaysia? A: Yes. We are based in Malaysia and work with businesses worldwide. Most of the work happens online through WhatsApp, email and video calls, and we plan around the markets and languages you sell in.
+- [Digital Marketing Strategy](https://nafeerdigital.com/en/services/digital-marketing-strategy/): A practical plan that links your business goals to the right channels, budget, content and measures, so every activity has a reason.
+  - In short: A digital marketing strategy is a written plan that decides what you will do online, for whom and why, before money and time are spent. It links your business goals to audiences, messages, channels and measures. It is for businesses starting out online, entering new markets or unsure where their marketing budget should go.
+  - Q: Do you only write the strategy, or also execute it? A: Both are possible. Some clients use the strategy with their own team, while others ask us to deliver part or all of the plan.
+  - Q: How long does a strategy take? A: For most small and mid-sized businesses, a focused strategy takes a few weeks from first call to final plan, depending on access to information and people.
+  - Q: What information do you need? A: Your goals, a picture of your customers and offer, any existing marketing data and access to the people who make decisions.
+  - Q: Is strategy worth it for a small business? A: Often more so, because small teams cannot afford to spread effort thinly. A compact plan helps you choose what not to do.
+  - Q: Do you write strategies in Arabic? A: Yes. We can deliver the strategy in Arabic, English or both, and plan separately for Arabic-speaking and English-speaking audiences where they behave differently.
+  - Q: Do you work with businesses outside Malaysia? A: Yes. We are based in Malaysia and work with businesses worldwide. Most of the work happens online through WhatsApp, email and video calls, and we plan around the markets and languages you sell in.
+- [Marketing Analytics and Reporting](https://nafeerdigital.com/en/services/marketing-analytics/): Tracking and reports you can trust, showing which channels bring enquiries and where to invest next.
+  - In short: Marketing analytics and reporting is setting up reliable tracking, such as GA4 and conversion events, and turning the data into clear decisions. It shows which channels bring enquiries and which do not. It is for businesses that spend on marketing but cannot say with confidence what is working, or whose data is incomplete.
+  - Q: Can you track WhatsApp enquiries? A: We can track clicks on WhatsApp buttons and links as conversion events. What happens inside the WhatsApp conversation itself is not visible to web analytics, so we suggest a simple way for your team to record outcomes.
+  - Q: Do you need full access to our accounts? A: We need enough access to configure and review the tools. You keep ownership and can remove our access whenever you choose.
+  - Q: What is attribution? A: Attribution is how credit for a conversion is shared between channels. Every model is an estimate, so we compare it with what your sales team sees.
+  - Q: How often will we receive reports? A: Usually monthly, with a dashboard you can check at any time. The format is agreed at the start.
+  - Q: Can you write reports in Arabic? A: Yes. Reports and dashboard notes can be written in Arabic or English, and we can track Arabic and English pages separately so you can compare them.
+  - Q: Do you work with businesses outside Malaysia? A: Yes. We are based in Malaysia and work with businesses worldwide. Most of the work happens online through WhatsApp, email and video calls, and we plan around the markets and languages you sell in.
+
+## Key pages (English)
+
+- [Home](https://nafeerdigital.com/)
+- [About NAFEER DIGITAL](https://nafeerdigital.com/en/about/)
+- [All services](https://nafeerdigital.com/en/services/)
+- [Work: published projects](https://nafeerdigital.com/en/work/)
+- [Insights (blog)](https://nafeerdigital.com/en/blog/)
+- [Careers and internships](https://nafeerdigital.com/en/careers/)
+- [Contact](https://nafeerdigital.com/en/contact/)
+- [Privacy policy](https://nafeerdigital.com/en/privacy/)
+- [Terms of service](https://nafeerdigital.com/en/terms/)
+
+## Insights (English articles)
+
+- [How SEO Helps Small Businesses Compete in the Digital Economy](https://nafeerdigital.com/en/blog/how-seo-helps-small-businesses/): Smaller businesses rarely win by out-spending larger competitors. They win by being more specific, more useful and easier to contact.
+  - In short: SEO helps a small business compete by making its most relevant pages easy to find for specific, high-intent searches, such as a particular service in a particular place, where a focused, useful page can stand out against larger but more generic competitors. It does not guarantee rankings, but it lets a small team earn visibility without paying for every click.
+- [SEO vs Paid Advertising: Which Is Better for Your Business?](https://nafeerdigital.com/en/blog/seo-vs-paid-advertising/): It is rarely an either-or decision. The right mix depends on your timeline, budget and how buyers search for you.
+  - In short: Neither is better in every case. Paid advertising, such as Google Ads, can deliver visibility quickly and is easy to switch on and off, but traffic stops when spending stops. SEO usually takes longer and needs ongoing work, but well-built pages can keep attracting visitors without paying for each click. Many businesses use ads for speed and testing while SEO builds lasting visibility.
+- [How to Generate High-Quality B2B Leads Online](https://nafeerdigital.com/en/blog/generate-high-quality-b2b-leads/): More leads are not the goal. Better-fit enquiries that your sales team can actually convert are.
+  - In short: To generate high-quality B2B leads online, define the companies and roles you can serve best, publish the evidence those buyers look for (capabilities, certifications, process, pricing logic and FAQs), make enquiries easy through forms and WhatsApp that collect the right details, and qualify every lead against agreed criteria before it reaches sales.
+- [How to Build a Digital Marketing Strategy: A Practical Roadmap](https://nafeerdigital.com/en/blog/how-to-build-digital-marketing-strategy/): A four-stage roadmap you can follow with your own team, from first questions to a 90-day plan.
+  - In short: To build a digital marketing strategy, first define business goals and a few measurable marketing targets, then research your audience and competitors, clarify your positioning and key messages, choose a small number of channels that fit the customer journey, write a 90-day action plan with owners and dates, and set up tracking and regular reviews so the plan improves with evidence.
+- [Common SEO Issues That Can Affect Search Visibility](https://nafeerdigital.com/en/blog/common-seo-mistakes/): Most visibility problems are not mysterious. They come from a short list of fixable issues.
+  - In short: The most common SEO issues are several pages competing for the same search, a slow or awkward mobile experience, thin or generic content, duplicate or missing titles and descriptions, broken links and redirects after a redesign, and technical settings such as an accidental noindex tag that hide important pages. Most can be found with Google Search Console and a site crawl.
+- [How Data Analytics Improves Digital Marketing Performance](https://nafeerdigital.com/en/blog/data-analytics-marketing-performance/): Data only helps when it is reliable, tied to business goals and actually used to make decisions.
+  - In short: Data analytics improves marketing performance when it turns activity into decisions: tracking the actions that matter (forms, calls, WhatsApp clicks and sales), finding where visitors drop off, comparing channels on the cost of a qualified enquiry rather than clicks, and reviewing results regularly with the sales team. Attribution is always an estimate, so data should inform judgement, not replace it.
+- [How Businesses Can Attract International Customers Through Digital Marketing](https://nafeerdigital.com/en/blog/attract-international-customers/): Selling abroad starts with being findable and credible in the buyer’s language, not just translating your homepage.
+  - In short: Businesses attract international customers online by creating separate, properly localised versions of key pages for each target language or market, using hreflang annotations so search engines show the right version, adding credibility signals overseas buyers look for (certifications, export experience, clear terms) and offering enquiry routes such as WhatsApp and email that work across time zones.
+- [Effective Digital Marketing Strategies for Malaysian Businesses](https://nafeerdigital.com/en/blog/marketing-strategies-malaysian-businesses/): Malaysia’s multilingual, mobile-first market rewards businesses that are easy to reach and speak their customers’ language.
+  - In short: Effective digital marketing for Malaysian businesses usually combines a mobile-friendly website with a clear WhatsApp enquiry path, content in the languages customers actually use, an accurate Google Business Profile for local searches, export-ready pages for overseas B2B buyers and responsible handling of personal data under Malaysian law.
+- [How to Build a Strong Online Presence for Your Brand](https://nafeerdigital.com/en/blog/build-strong-online-presence/): A strong online presence is not about being everywhere. It is about being clear, consistent and credible wherever customers look.
+  - In short: A strong online presence means customers can find you, understand what you offer and trust you wherever they look. Build it with a clear, fast website, a consistent brand across channels, useful content that answers customer questions, accurate business profiles, genuine proof of your work and contact options such as WhatsApp that make the next step easy.
+- [SEO Fundamentals for Growing Brands: What Search Engines Look For](https://nafeerdigital.com/en/blog/seo-fundamentals-growing-brands/): Search engines change their systems constantly, but the fundamentals they reward have stayed remarkably consistent.
+  - In short: Search engines look for pages they can crawl and index, content that is helpful, reliable and written for people, a clear structure with descriptive titles, headings and internal links, a good experience on mobile, and signals that others trust the site, such as genuine links and mentions. Following Google’s published guidelines is more reliable than chasing shortcuts.
+- [Why Every Business Needs a Digital Marketing Strategy](https://nafeerdigital.com/en/blog/why-every-business-needs-marketing-strategy/): Without a strategy, marketing becomes a series of disconnected activities. With one, every activity has a reason.
+  - In short: Every business benefits from a digital marketing strategy because it links marketing activity to business goals. A strategy decides who to target, what to say, which channels to use and how to measure progress, so limited time and budget go to the activities most likely to matter, messages stay consistent across channels and it is clear when to change course.
+- [Digital Marketing Strategies for Growing Businesses in 2027](https://nafeerdigital.com/en/blog/digital-marketing-strategies-2027/): Platforms keep changing, but the businesses that grow steadily tend to focus on a few durable fundamentals.
+  - In short: The strongest digital marketing strategies for 2027 are built on durable fundamentals rather than trends: clear and genuinely useful content that works across changing search experiences, responsible handling of customer data, owned channels such as your website and email list, and a connected journey from first visit to WhatsApp or enquiry. No framework can predict results for every business.
+- [Marketing to Businesses vs. Consumers: The B2B and B2C Playbook](https://nafeerdigital.com/en/blog/marketing-businesses-vs-consumers/): Both sell to people, but the way those people decide can be very different.
+  - In short: Marketing to businesses (B2B) usually involves several decision makers, longer research and approval steps and a need for detailed evidence such as specifications, certifications and process. Marketing to consumers (B2C) usually involves one person or a household deciding faster, influenced more by convenience, emotion and social proof. Both need a clear offer, a consistent brand and an easy next step.
+
+## Published work
+
+- [TAKO Healthcare: Medical packaging buyer guide](https://nafeerdigital.com/en/work/tako-healthcare/): A long-form guide that helps hospitals, clinics and device makers evaluate a medical packaging distributor in Malaysia and request a quotation.
+- [TAKO Internship: Work-from-home internship programme page](https://nafeerdigital.com/en/work/tako-internship/): A mobile-friendly programme page for Malaysia-based university students, explaining a three-month remote internship in SEO and digital marketing.
+- [TAKO Digital Marketing: Export lead generation guide for manufacturers](https://nafeerdigital.com/en/work/tako-digital-marketing/): A guide for Malaysian factories on finding overseas buyers online, with a six-step plan, a 90-day plan and clear enquiry routes.
+
+## من نحن / العربية
+
+> نفير الرقمي وكالة تسويق رقمي مقرها ماليزيا، تخدم الأنشطة التجارية حول العالم بالعربية والإنجليزية.
+
+- [الرئيسية](https://nafeerdigital.com/ar/)
+- [من نحن](https://nafeerdigital.com/ar/about/)
+- [جميع الخدمات](https://nafeerdigital.com/ar/services/)
+- [أعمالنا](https://nafeerdigital.com/ar/work/)
+- [المقالات](https://nafeerdigital.com/ar/blog/)
+- [تواصل معنا](https://nafeerdigital.com/ar/contact/)
+
+### الخدمات
+
+- [تحسين محركات البحث (SEO)](https://nafeerdigital.com/ar/services/seo/): اظهر أمام الأشخاص الذين يبحثون بالفعل عمّا تقدّمه، عبر صفحات تجيب عن أسئلتهم وتقودهم إلى التواصل معك.
+  - باختصار: تحسين محركات البحث هو العمل الذي يجعل موقعك أسهل فهماً لمحركات البحث وأكثر فائدة للزوار، ليظهر عندما يبحث العملاء عمّا تقدمه، ويعتمد على محتوى مفيد وأساس تقني سليم. ويناسب الأنشطة التجارية التي تريد استفسارات مستمرة من جوجل مع الوقت، بدلاً من الدفع مقابل كل زيارة.
+- [تحسين محركات البحث التقني](https://nafeerdigital.com/ar/services/technical-seo/): أصلح المشكلات الخفية التي تمنع محركات البحث من الوصول إلى صفحاتك وفهمها وعرضها، واجعل الموقع أسرع لزوارك.
+  - باختصار: تحسين البحث التقني هو الجزء الذي يتحقق من قدرة محركات البحث على الوصول إلى موقعك وفهرسته وقراءته بشكل صحيح: بنية الموقع، والصفحات الأساسية، والتحويلات، وسرعة التحميل، وملاءمة الهاتف، والبيانات المنظمة. ويناسب الأنشطة التي لديها موقع قائم، خاصة بعد إعادة تصميم أو نقل الموقع أو تراجع غير مفسَّر في زيارات البحث.
+- [تحسين البحث المحلي](https://nafeerdigital.com/ar/services/local-seo/): ساعد العملاء القريبين على إيجادك في بحث جوجل وخرائطه، والثقة بما يرونه، والتواصل معك بلمسة واحدة.
+  - باختصار: تحسين البحث المحلي يساعد نشاطك على الظهور عندما يبحث الناس عن خدمة قريبة منهم، في خرائط جوجل ونتائج البحث المحلية. ويجمع بين ملف نشاطك التجاري على جوجل، وتوحيد بيانات نشاطك، وصفحات خاصة بكل منطقة. ويناسب العيادات والمتاجر والموردين وأنشطة الخدمات التي تخدم مدناً أو مناطق محددة.
+- [تسويق المحتوى](https://nafeerdigital.com/ar/services/content-marketing/): مقالات وأدلة وصفحات خدمات مفيدة تجيب عن أسئلة المشترين الحقيقية، وتبني الثقة، وتقود القارئ نحو التواصل.
+  - باختصار: تسويق المحتوى هو نشر مواد مفيدة فعلاً، كالأدلة والإجابات والمقارنات، يبحث عنها عملاؤك أثناء دراسة قرار الشراء. وهو يبني الظهور في البحث والثقة في الوقت نفسه. ويناسب الأنشطة التي يقارن عملاؤها بين الخيارات ويطرحون الأسئلة قبل التواصل مع المورّد، مثل الموردين وشركات الخدمات المهنية.
+- [التسويق عبر وسائل التواصل الاجتماعي](https://nafeerdigital.com/ar/services/social-media-marketing/): حضور مركّز على المنصات التي يستخدمها عملاؤك، بمحتوى يستطيع فريقك الاستمرار فيه، ومسار واضح إلى واتساب أو موقعك.
+  - باختصار: التسويق عبر وسائل التواصل الاجتماعي هو تخطيط المحتوى وإنتاجه وإدارته على منصات مثل LinkedIn وInstagram وFacebook وTikTok، ليتعرّف الأشخاص المناسبون على علامتك ويعرفوا كيف يصلون إليك. ويناسب الأنشطة التي يقضي عملاؤها وقتهم على هذه المنصات، وتريد حضوراً احترافياً ومنتظماً فيها.
+- [التسويق عبر البريد الإلكتروني](https://nafeerdigital.com/ar/services/email-marketing/): رسائل مبنية على موافقة المستلم، ترحّب بالمشتركين الجدد، وتتابع الاستفسارات، وتُبقي العملاء على اطلاع دون إزعاج.
+  - باختصار: التسويق عبر البريد الإلكتروني هو إرسال رسائل مفيدة لأشخاص وافقوا على التواصل معهم، مثل سلسلة الترحيب ومتابعة الاستفسارات وتحديثات العملاء. وهو من القنوات القليلة التي تملكها بالكامل. ويناسب الأنشطة التي لديها عملاء متكررون، أو دورة بيع طويلة، أو قائمة متنامية من المشتركين والعملاء المحتملين.
+- [تصميم المواقع وتطويرها](https://nafeerdigital.com/ar/services/website-design-development/): مواقع وصفحات هبوط سريعة وثنائية اللغة تشرح عرضك بوضوح، وتحوّل الزوار إلى محادثات واتساب واستفسارات.
+  - باختصار: تصميم المواقع وتطويرها هو تخطيط موقع أو صفحة هبوط وتصميمها وبناؤها، بحيث توضّح عرضك بسرعة، وتعمل جيداً على الهاتف، وتسهّل التواصل معك. ويناسب الأنشطة الجديدة، والشركات التي يبدو موقعها الحالي قديماً أو لا يجلب استفسارات كافية، والعلامات التي تحتاج إلى موقع بالعربية والإنجليزية.
+- [الهوية التجارية واستراتيجية العلامة](https://nafeerdigital.com/ar/services/branding-and-brand-strategy/): تموضع واضح ورسائل محددة وهوية بصرية متسقة، ليفهم العملاء بسرعة لماذا يختارونك.
+  - باختصار: تحدد الهوية التجارية واستراتيجية العلامة من تخدم، وما الذي يميزك، وكيف تعبّر عن ذلك بالكلمات والصور، ثم تحوّلان ذلك إلى هوية متسقة ودليل استخدام واضح. وتناسب الأنشطة الجديدة، والشركات التي تدخل أسواقاً جديدة، والعلامات التي أصبحت رسالتها أو مظهرها غير متسقين عبر القنوات.
+- [إعلانات الدفع مقابل النقرة (PPC)](https://nafeerdigital.com/ar/services/ppc-advertising/): حملات مدفوعة على منصات البحث والتواصل، مخططة حول ميزانية واضحة وجمهور محدد واستفسار قابل للقياس.
+  - باختصار: تضع إعلانات الدفع مقابل النقرة إعلانات مدفوعة على منصات مثل جوجل وMeta ولينكدإن، وتدفع عندما ينقر الناس أو يتفاعلون. يمكنها أن تمنحك ظهوراً سريعاً، لكن فقط ما دامت الميزانية مستمرة. وتناسب الأنشطة التي تحتاج إلى استفسارات قريبة، أو تريد اختبار عرض أو سوق، أو تدعم إطلاقاً جديداً.
+- [إدارة إعلانات جوجل](https://nafeerdigital.com/ar/services/google-ads/): حملات بحث تصل إلى الناس لحظة بحثهم عن خدمتك، مع تحكم دقيق في الكلمات المفتاحية وتتبع للتحويلات.
+  - باختصار: إدارة إعلانات جوجل هي تخطيط حملات مدفوعة وبناؤها وتحسينها، ليظهر نشاطك عندما يبحث الناس في جوجل عن عبارات محددة. ولأن الباحث يبحث بالفعل عن شيء ما، يمكنها الوصول إلى المشترين مباشرة. وتناسب الأنشطة التي يوجد طلب واضح على خدماتها في البحث، ولديها صفحة هبوط جاهزة لتحويل الزوار إلى استفسارات.
+- [توليد العملاء المحتملين بين الشركات](https://nafeerdigital.com/ar/services/b2b-lead-generation/): محتوى وبحث وتواصل مباشر يساعد المشترين المناسبين من الشركات على إيجادك وفهم قدراتك وإرسال استفسار جاد.
+  - باختصار: توليد العملاء المحتملين بين الشركات هو جذب المشترين من الشركات وتأهيلهم، مثل مديري المشتريات والموزعين والفرق الفنية، عبر المحتوى والبحث ولينكدإن والتواصل الموجّه. ويناسب المصنّعين والموردين وشركات الخدمات التي تبيع لشركات أخرى، حيث يشارك في الشراء عدة أشخاص ويحتاج القرار إلى معلومات أكثر ووقت أطول.
+- [استراتيجية التسويق الرقمي](https://nafeerdigital.com/ar/services/digital-marketing-strategy/): خطة عملية تربط أهداف نشاطك بالقنوات والميزانية والمحتوى والمقاييس المناسبة، ليكون لكل نشاط سبب واضح.
+  - باختصار: استراتيجية التسويق الرقمي خطة مكتوبة تحدد ما ستفعله عبر الإنترنت، ولمن، ولماذا، قبل إنفاق المال والوقت. وتربط أهداف نشاطك بالجمهور والرسائل والقنوات ومؤشرات القياس. وتناسب الأنشطة التي تبدأ حضورها الرقمي، أو تدخل أسواقاً جديدة، أو لا تعرف أين يجب أن تذهب ميزانيتها التسويقية.
+- [تحليلات التسويق والتقارير](https://nafeerdigital.com/ar/services/marketing-analytics/): تتبع وتقارير يمكنك الوثوق بها، توضح أي القنوات تجلب الاستفسارات وأين تستثمر بعد ذلك.
+  - باختصار: تحليلات التسويق والتقارير هي إعداد تتبع موثوق، مثل GA4 وأحداث التحويل، وتحويل البيانات إلى قرارات واضحة. وتبيّن القنوات التي تجلب الاستفسارات والقنوات التي لا تجلبها. وتناسب الأنشطة التي تنفق على التسويق ولا تستطيع أن تحدد بثقة ما الذي ينجح، أو تكون بياناتها ناقصة.
+
+## Optional
+
+- [Sitemap](https://nafeerdigital.com/sitemap.xml)
+- [Short version](https://nafeerdigital.com/llms.txt)

@@ -5,4 +5,18 @@ Disallow: /scripts/
 Disallow: /admin/
 Disallow: /api/
 
+# AI assistants and search crawlers: welcome on the public site
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: PerplexityBot
+User-agent: ClaudeBot
+User-agent: Google-Extended
+User-agent: Bingbot
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /scripts/
+Disallow: /admin/
+Disallow: /api/
+
 Sitemap: https://nafeerdigital.com/sitemap.xml
